@@ -326,12 +326,6 @@ type EventItem = {
   tracks?: { title: string; description: string; image: string; referenceLinks: { label: string; url: string }[] }[];
 };
 
-const events: EventItem[] = [
-  { id: 'med-27', day: '12–14', month: 'MAR 27', type: 'Conference', title: 'International Conference on Medical, Life & Health Sciences', location: 'Boston, Massachusetts', date: 'upcoming', eventDate: '2027-03-12', slug: 'icmlhs-2027' },
-  { id: 'ai-27', day: '08–09', month: 'MAY 27', type: 'Conference', title: 'Applied Intelligence & Emerging Technologies Forum', location: 'Singapore', date: 'upcoming', eventDate: '2027-05-08', slug: 'applied-intelligence-2027' },
-  { id: 'past-25', day: '18–20', month: 'NOV 25', type: 'Conference', title: 'Global Forum on Research Translation', location: 'Copenhagen', date: 'past', eventDate: '2025-11-18', slug: 'global-forum-2025' },
-];
-
 function EventList({ initial: initialStatus = 'upcoming' }: { initial?: Status }) {
   const [location] = useLocation();
   const { events: eventsList } = useContext(APIContext);
@@ -659,17 +653,10 @@ function APIProvider({ children }: { children: ReactNode }) {
       tracks: c.tracks
     }));
 
-    const hasPastConf = normalizedConfs.some((e) => e.date === 'past');
-    const mockPastEvents = events.filter((e) => e.date === 'past');
-    const extraPast: EventItem[] = [];
-    if (!hasPastConf) {
-      extraPast.push(...mockPastEvents.filter((e) => e.type === 'Conference'));
-    }
-
     if (normalizedConfs.length === 0) {
-      return events.filter((e) => e.type === 'Conference');
+      return [];
     }
-    return [...normalizedConfs, ...extraPast];
+    return normalizedConfs;
   }, [conferences]);
 
   const insightsList = useMemo(() => {

@@ -97,9 +97,6 @@ export function TracksPage({ event }: { event: EventData }) {
 
           {/* Down Content / Description */}
           <div className="card-glow rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8 sm:p-12 shadow-sm space-y-6">
-            <h3 className="display text-2xl sm:text-3xl md:text-4xl font-black leading-tight tracking-tight uppercase text-[hsl(var(--secondary))] border-b border-[hsl(var(--border))] pb-4">
-              Track Overview & Research Topics
-            </h3>
             {track.description ? (
               <div
                 className="prose prose-lg dark:prose-invert max-w-none text-[hsl(var(--foreground))] leading-relaxed text-base sm:text-lg text-justify"

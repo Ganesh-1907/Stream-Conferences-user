@@ -65,7 +65,7 @@ export interface EventData {
   scientificProgramUrl?: string;
   organizingCommittee?: any[];
   termsAndConditions?: string;
-  venueDetails?: { name?: string; address?: string; city?: string; state?: string; country?: string; pincode?: string; description?: string; mainImage?: string; subImages?: string[]; cityHighlights?: (string | { name?: string; image?: string; link?: string })[]; cityAttractions?: { name?: string; image?: string; link?: string }[]; images?: string[]; mapUrl?: string; directions?: string; parking?: string; accommodation?: string; nearestAirport?: string };
+  venueDetails?: { name?: string; address?: string; city?: string; state?: string; country?: string; pincode?: string; description?: string; mainImage?: string; subImages?: string[]; cityHighlights?: (string | { name?: string; image?: string; link?: string })[]; cityAttractions?: { name?: string; image?: string; link?: string }[]; images?: string[]; mapUrl?: string; directions?: string; parking?: string; accommodation?: string; nearestAirport?: string; importantDates?: { label?: string; date?: string | Date }[] };
   itinerary?: any[];
   about?: string;
   terms?: string;
@@ -403,13 +403,20 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
         : 'fixed top-0 left-0 right-0 bg-[hsl(var(--primary))]/95 dark:bg-[#141820]/95 border-b border-white/15 dark:border-white/10 backdrop-blur-xl shadow-lg py-1'
     }`}>
       <div className="container-wide flex h-[64px] sm:h-[72px] md:h-[78px] items-center justify-between gap-2 sm:gap-4">
-        <Link href="/" className="group flex shrink-0 items-center min-w-fit" data-testid="link-microsite-logo">
+        <a
+          href={MAIN_WEBSITE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex shrink-0 items-center min-w-fit"
+          data-testid="link-microsite-logo"
+          title="Visit Stream Conferences"
+        >
           <img
             src="/logo.png"
             alt="Stream Conferences"
             className="h-12 sm:h-14 md:h-16 lg:h-[64px] xl:h-[72px] w-auto max-w-none shrink-0 object-contain drop-shadow-md brightness-105 transition-transform duration-200 group-hover:scale-105"
           />
-        </Link>
+        </a>
 
         <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 text-slate-800 dark:text-white shadow-xl backdrop-blur-xl border border-white/30 dark:border-white/20 rounded-full p-1 xl:p-1.5 mx-auto">
           <Link href="/" className={navLinkCls('/')}>

@@ -72,22 +72,30 @@ export function AbstractPage({ event }: { event: EventData }) {
   }, [fees]);
 
   const importantDates = useMemo(() => {
-    const list: { label: string; expired: boolean }[] = [];
+    const list: { label: string; date: string; expired: boolean }[] = [];
     const seen = new Set<string>();
-    if (Array.isArray(event.fees)) {
-      for (const f of event.fees as FeeItem[]) {
-        const label = (f.dateLabel || '').trim();
-        if (label && !seen.has(label.toLowerCase())) {
-          seen.add(label.toLowerCase());
-          list.push({
-            label,
-            expired: isFeeDateExpired(f),
-          });
-        }
+    const src = event.venueDetails?.importantDates;
+    if (Array.isArray(src) && src.length > 0) {
+      for (const d of src) {
+        const label = (d?.label || '').trim();
+        if (!label) continue;
+        const key = `${label}|${d?.date || ''}`;
+        if (seen.has(key.toLowerCase())) continue;
+        seen.add(key.toLowerCase());
+        const raw = d?.date;
+        const dt = raw ? new Date(raw) : null;
+        const valid = dt && !isNaN(dt.getTime());
+        list.push({
+          label,
+          date: valid
+            ? dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+            : '',
+          expired: valid ? dt < new Date() : false,
+        });
       }
     }
     return list;
-  }, [event.fees]);
+  }, [event.venueDetails?.importantDates]);
 
   const guidelines = Array.isArray(event.guidelines)
     ? event.guidelines.length ? event.guidelines : []
@@ -383,7 +391,10 @@ export function AbstractPage({ event }: { event: EventData }) {
                       importantDates.map((d, i) => (
                         <div key={i} className={`flex items-center justify-between gap-3 border-b border-[hsl(var(--border)/0.4)] pb-2 last:border-0 ${d.expired ? 'opacity-50 line-through' : ''}`}>
                           <span className="font-semibold text-[hsl(var(--foreground))] text-sm">{d.label}</span>
-                          {d.expired && <span className="text-xs font-bold text-red-500 uppercase shrink-0">Expired</span>}
+                          <span className="flex items-center gap-2 shrink-0">
+                            {d.date && <span className="text-sm text-[hsl(var(--foreground))] font-medium">{d.date}</span>}
+                            {d.expired && <span className="text-xs font-bold text-red-500 uppercase shrink-0">Expired</span>}
+                          </span>
                         </div>
                       ))
                     ) : (
