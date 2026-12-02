@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState, createContext, useContext } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState, createContext, useContext, lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { getNameInitials, formatTime12h } from '@/lib/utils';
@@ -58,7 +58,10 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { COUNTRIES } from '@/lib/countries';
 import NotFound from '@/pages/not-found';
-import { EventMicrosite } from '@/pages/event-microsite';
+
+// Lazy-loaded microsite (per-event site): 7000+ lines of page components, only
+// needed when the app is visited via an event subdomain — never on the main site.
+const EventMicrosite = lazy(() => import('@/pages/event-microsite').then((m) => ({ default: m.EventMicrosite })));
 
 const queryClient = new QueryClient();
 
@@ -4815,7 +4818,15 @@ function App() {
     return (
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <EventMicrosite subdomain={detected.subdomain} customBase={detected.customBase} />
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f17]">
+                <div className="h-8 w-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+              </div>
+            }
+          >
+            <EventMicrosite subdomain={detected.subdomain} customBase={detected.customBase} />
+          </Suspense>
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>
