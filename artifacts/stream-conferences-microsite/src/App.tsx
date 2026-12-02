@@ -791,13 +791,13 @@ function SiteHeader() {
           <Link href="/" className="group flex shrink-0 items-center min-w-fit" data-testid="link-home-logo">
             <img
               src="/logo.png"
-              className="h-14 sm:h-16 md:h-[68px] lg:h-[72px] w-auto max-w-none shrink-0 object-contain drop-shadow-md brightness-105 transition-transform duration-200 group-hover:scale-105"
+              className="h-9 sm:h-14 md:h-[68px] lg:h-[72px] w-auto max-w-[46vw] sm:max-w-none shrink-0 object-contain drop-shadow-md brightness-105 transition-transform duration-200 group-hover:scale-105"
               alt="Stream Conferences"
             />
           </Link>
 
           {/* Center Navigation Options: White floating pill navigation menu bar on all pages */}
-          <nav className="hidden lg:flex items-center gap-1 bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 backdrop-blur-xl p-1.5 rounded-full shadow-2xl border border-white/40 dark:border-white/20 text-slate-800 dark:text-white" aria-label="Primary">
+          <nav className="hidden xl:flex items-center gap-1 bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 backdrop-blur-xl p-1.5 rounded-full shadow-2xl border border-white/40 dark:border-white/20 text-slate-800 dark:text-white" aria-label="Primary">
             <Link
               href="/"
               className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${
@@ -954,7 +954,7 @@ function SiteHeader() {
             <button
               type="button"
               onClick={() => setMenuOpen((value) => !value)}
-              className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full border border-white/20 bg-white/10 text-white lg:hidden"
+              className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full border border-white/30 dark:border-white/20 bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 hover:bg-[#FAF8F5] dark:hover:bg-[#1e293b] text-slate-800 dark:text-white backdrop-blur-xl shadow-md transition-all xl:hidden"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               data-testid="button-mobile-menu"
             >
@@ -962,7 +962,7 @@ function SiteHeader() {
             </button>
           </div>
         </div>
-        {menuOpen && <div className="border-t border-[hsl(var(--border))] bg-[hsl(var(--background))] p-4 lg:hidden max-h-[80vh] overflow-y-auto">
+        {menuOpen && <div className="border-t border-[hsl(var(--border))] bg-[hsl(var(--background))] p-4 xl:hidden max-h-[80vh] overflow-y-auto">
           <nav className="container-wide grid gap-6" aria-label="Mobile">
             <Link href="/" className="flex items-center justify-between border-b border-[hsl(var(--border)/.65)] py-2 text-sm font-bold" data-testid="link-mobile-home">Home<ArrowRight size={15} className="text-[hsl(var(--secondary))]" /></Link>
             <Link href="/about" className="flex items-center justify-between border-b border-[hsl(var(--border)/.65)] py-2 text-sm font-bold" data-testid="link-mobile-about">About<ArrowRight size={15} className="text-[hsl(var(--secondary))]" /></Link>

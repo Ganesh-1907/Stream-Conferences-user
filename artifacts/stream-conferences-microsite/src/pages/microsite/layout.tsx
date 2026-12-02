@@ -418,7 +418,7 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
           />
         </a>
 
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 text-slate-800 dark:text-white shadow-xl backdrop-blur-xl border border-white/30 dark:border-white/20 rounded-full p-1 xl:p-1.5 mx-auto">
+        <nav className="hidden xl:flex items-center gap-0.5 xl:gap-1 bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 text-slate-800 dark:text-white shadow-xl backdrop-blur-xl border border-white/30 dark:border-white/20 rounded-full p-1 xl:p-1.5 mx-auto">
           <Link href="/" className={navLinkCls('/')}>
             <Globe size={16} />Home
           </Link>
@@ -569,14 +569,14 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
             )}
           </button>
 
-          <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="lg:hidden p-1.5 sm:p-2 rounded-xl hover:bg-white/20 transition-colors text-white" aria-label="Toggle Navigation">
+          <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="xl:hidden p-1.5 sm:p-2 rounded-xl bg-[#FAF8F5]/95 dark:bg-[#0f172a]/95 hover:bg-[#FAF8F5] dark:hover:bg-[#1e293b] border border-white/30 dark:border-white/20 text-slate-800 dark:text-white shadow-md backdrop-blur-xl transition-colors" aria-label="Toggle Navigation">
             {mobileMenuOpen ? <X size={22} className="sm:w-[26px] sm:h-[26px]" /> : <Menu size={22} className="sm:w-[26px] sm:h-[26px]" />}
           </button>
         </div>
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-[hsl(var(--border))] bg-[hsl(var(--background))] py-4 max-h-[75vh] overflow-y-auto">
+        <div className="xl:hidden border-t border-[hsl(var(--border))] bg-[hsl(var(--background))] py-4 max-h-[75vh] overflow-y-auto">
           <nav className="container-wide space-y-1">
             <Link href="/" onClick={() => setMobileMenuOpen(false)} className={mobileLinkCls('/')}>
               <Globe size={16} /><span>Home</span>
