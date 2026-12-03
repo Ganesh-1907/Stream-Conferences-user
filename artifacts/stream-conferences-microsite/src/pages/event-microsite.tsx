@@ -234,7 +234,7 @@ export function EventMicrosite({ subdomain, customBase }: { subdomain: string; c
         mcCode: scalar(cc.mcCode, ''),
         metaTitle: scalar(cc.metaTitle, ''),
         metaDescription: scalar(cc.metaDescription, ''),
-        pageMeta: obj(cc.pageMeta) as any,
+        pageMeta: { ...(event.pageMeta || {}), ...obj(cc.pageMeta) } as any,
         globalAddons: arr(cc.globalAddons),
         globalAddonTitle: scalar(cc.globalAddonTitle, ''),
         accommodationFees: arr(cc.accommodationFees),
