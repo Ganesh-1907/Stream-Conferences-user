@@ -78,6 +78,7 @@ export interface EventData {
   mcCode?: string;
   metaTitle?: string;
   metaDescription?: string;
+  pageMeta?: Record<string, { title?: string; description?: string; keywords?: string }>;
   cohorts?: Cohort[];
   currentCohort?: Cohort | null;
   activeCohort?: Cohort | null;
@@ -99,6 +100,16 @@ export interface Cohort {
   subdomain?: string | null;
   assignedMentor?: string | null;
   content?: Record<string, any>;
+}
+
+function pageMetaKeyFor(location: string): string | undefined {
+  if (location === '/') return '/';
+  const exact = ['/about', '/speakers', '/sponsors', '/media-partners', '/resources', '/tracks', '/faq', '/guidelines', '/venue', '/contact', '/terms', '/register', '/submit-abstract', '/brochure', '/organizing-committee', '/thank-you'];
+  for (const p of exact) {
+    if (location === p || location.startsWith(p + '/') || location.startsWith(p + '?')) return p;
+  }
+  if (location === '/exhibitors' || location === '/sponsors-exhibitors' || location === '/partners') return '/sponsors';
+  return undefined;
 }
 
 function formatDateRange(event: EventData): string {
@@ -191,12 +202,19 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
       iconLink.href = '/logo-icon.png';
     }
 
-    // 1. Browser Tab Title: Prioritize metaTitle if entered, otherwise fallback to conference title
-    const resolvedTitle = event?.metaTitle?.trim() || (event?.title ? `${event.title} · Stream Conferences` : 'Stream Conferences');
+    // 1. Browser Tab Title: per-page meta first, then metaTitle, then conference title
+    const metaKey = pageMetaKeyFor(location);
+    const pageMeta = metaKey ? event?.pageMeta?.[metaKey] : undefined;
+    const resolvedTitle = pageMeta?.title?.trim()
+      || event?.metaTitle?.trim()
+      || (event?.title ? `${event.title} · Stream Conferences` : 'Stream Conferences');
     document.title = resolvedTitle;
 
     // 2. Meta Description
-    const metaDescContent = event?.metaDescription?.trim() || event?.description?.trim() || '';
+    const metaDescContent = pageMeta?.description?.trim()
+      || event?.metaDescription?.trim()
+      || event?.description?.trim()
+      || '';
     if (metaDescContent) {
       let metaDesc = document.querySelector<HTMLMetaElement>("meta[name='description']");
       if (!metaDesc) {
@@ -205,6 +223,17 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
         document.head.appendChild(metaDesc);
       }
       metaDesc.content = metaDescContent;
+    }
+
+    // 2b. Meta Keywords (per-page only)
+    if (pageMeta?.keywords?.trim()) {
+      let metaKeywords = document.querySelector<HTMLMetaElement>("meta[name='keywords']");
+      if (!metaKeywords) {
+        metaKeywords = document.createElement('meta');
+        metaKeywords.name = 'keywords';
+        document.head.appendChild(metaKeywords);
+      }
+      metaKeywords.content = pageMeta.keywords.trim();
     }
 
     // 3. OpenGraph and Twitter Meta Tags
@@ -287,7 +316,7 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
         document.head.appendChild(initScript);
       }
     }
-  }, [event?.logoUrl, event?.bannerUrl, event?.title, event?.metaTitle, event?.metaDescription, event?.description, event?.gtmCode, event?.gaCode]);
+  }, [event?.logoUrl, event?.bannerUrl, event?.title, event?.metaTitle, event?.metaDescription, event?.description, event?.gtmCode, event?.gaCode, event?.pageMeta, location]);
 
   const isActive = (path: string) => location === path;
 
