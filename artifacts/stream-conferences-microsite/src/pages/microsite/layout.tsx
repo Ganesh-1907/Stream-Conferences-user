@@ -103,13 +103,30 @@ export interface Cohort {
 }
 
 function pageMetaKeyFor(location: string): string | undefined {
-  if (location === '/') return '/';
-  const exact = ['/about', '/speakers', '/sponsors', '/media-partners', '/resources', '/tracks', '/faq', '/guidelines', '/venue', '/contact', '/terms', '/register', '/submit-abstract', '/brochure', '/organizing-committee', '/thank-you'];
-  for (const p of exact) {
-    if (location === p || location.startsWith(p + '/') || location.startsWith(p + '?')) return p;
-  }
-  if (location === '/exhibitors' || location === '/sponsors-exhibitors' || location === '/partners') return '/sponsors';
-  return undefined;
+  if (location === '/') return 'homePage';
+  const routeToKey: Record<string, string> = {
+    '/about': 'aboutUs',
+    '/speakers': 'renownedSpeakers',
+    '/sponsors': 'sponsors',
+    '/exhibitors': 'sponsors',
+    '/sponsors-exhibitors': 'sponsors',
+    '/partners': 'collaborators',
+    '/media-partners': 'mediaPartners',
+    '/tracks': 'scientificProgram',
+    '/faq': 'faq',
+    '/guidelines': 'speakerGuidelines',
+    '/venue': 'venue',
+    '/contact': 'helpDesk',
+    '/terms': 'termsAndConditions',
+    '/register': 'registration',
+    '/submit-abstract': 'abstractSubmission',
+    '/brochure': 'conferenceBrochure',
+    '/organizing-committee': 'organizingCommittee',
+  };
+  const match = Object.keys(routeToKey)
+    .sort((a, b) => b.length - a.length)
+    .find((p) => location === p || location.startsWith(p + '/') || location.startsWith(p + '?'));
+  return match ? routeToKey[match] : undefined;
 }
 
 function formatDateRange(event: EventData): string {
