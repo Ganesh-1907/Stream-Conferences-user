@@ -815,7 +815,7 @@ export function RegisterPage({ event }: { event: EventData }) {
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">Phone Number *</label>
-                        <input required type="tel" className="form-field w-full" placeholder="+1 (555) 000-0000" value={phoneNum} onChange={(e) => setPhoneNum(e.target.value)} />
+                        <input required type="tel" inputMode="tel" className="form-field w-full" placeholder="+1 (555) 000-0000" value={phoneNum} onChange={(e) => setPhoneNum(e.target.value.replace(/[^0-9+\-\s()]/g, ''))} />
                       </div>
                     </div>
 
@@ -924,7 +924,7 @@ export function RegisterPage({ event }: { event: EventData }) {
                           className="form-field w-full disabled:opacity-70 disabled:cursor-not-allowed"
                           placeholder="+1 (555) 000-0000"
                           value={sameAsPersonal ? phoneNum : billingPhone}
-                          onChange={(e) => setBillingPhone(e.target.value)}
+                          onChange={(e) => setBillingPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
                           disabled={sameAsPersonal}
                         />
                       </div>

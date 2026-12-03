@@ -495,9 +495,10 @@ export function HomePage({ event }: { event: EventData }) {
         <section className="container-wide py-4 md:py-6">
           <div className="rounded-3xl border border-[hsl(var(--primary)/0.3)] bg-gradient-to-br from-[hsl(var(--primary)/0.08)] to-[hsl(var(--secondary)/0.08)] p-6 sm:p-8 shadow-lg">
             {event.welcomeBannerTitle && (
-              <h2 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[hsl(var(--primary))] mb-3">
-                {event.welcomeBannerTitle}
-              </h2>
+              <div
+                className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[hsl(var(--primary))] mb-3 [&_p]:m-0 [&_p]:leading-snug"
+                dangerouslySetInnerHTML={{ __html: event.welcomeBannerTitle }}
+              />
             )}
             {event.welcomeBannerDescription && (
               <div

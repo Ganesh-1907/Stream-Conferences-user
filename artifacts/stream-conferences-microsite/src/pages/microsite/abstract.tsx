@@ -240,7 +240,7 @@ export function AbstractPage({ event }: { event: EventData }) {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-sm font-semibold text-[hsl(var(--muted-foreground))]">Phone Number</label>
-                    <input type="tel" className="form-field w-full" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <input type="tel" inputMode="tel" className="form-field w-full" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))} />
                   </div>
                 </div>
 

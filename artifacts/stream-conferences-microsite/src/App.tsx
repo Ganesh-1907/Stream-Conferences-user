@@ -3176,7 +3176,7 @@ function RegisterPage() {
                             aria-label="Phone number" 
                             data-testid="input-register-phone" 
                             value={phoneNum} 
-                            onChange={(e) => setPhoneNum(e.target.value)} 
+                            onChange={(e) => setPhoneNum(e.target.value.replace(/[^0-9+\-\s()]/g, ''))} 
                           />
                         </div>
                       </div>
@@ -3563,7 +3563,7 @@ function RegisterPage() {
                     <input required type="email" className="form-field" placeholder="Email address" aria-label="Email address" data-testid="input-register-email" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <input className="form-field" placeholder="Phone number" aria-label="Phone number" data-testid="input-register-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <input className="form-field" placeholder="Phone number" aria-label="Phone number" data-testid="input-register-phone" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))} />
                     <input required className="form-field" placeholder="Institution / organization" aria-label="Institution" data-testid="input-register-institution" value={institution} onChange={(e) => setInstitution(e.target.value)} />
                   </div>
                   <Select value={country} onValueChange={setCountry}>
@@ -4129,7 +4129,7 @@ function ContactPage() {
                       aria-label="Phone Number"
                       data-testid="input-contact-phone"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
                     />
                   </div>
                   <div>

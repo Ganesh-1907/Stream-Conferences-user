@@ -260,7 +260,7 @@ export function ContactPage({ event }: { event: EventData }) {
                       placeholder="e.g. +1 555 010 0000"
                       className="form-field mt-1.5 w-full bg-[hsl(var(--background))] border border-[hsl(var(--border))] focus:border-[hsl(var(--primary))] rounded-xl px-3.5 py-2.5 text-sm transition-colors"
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/[^0-9+\-\s()]/g, '') })}
                     />
                   </div>
                   <div>

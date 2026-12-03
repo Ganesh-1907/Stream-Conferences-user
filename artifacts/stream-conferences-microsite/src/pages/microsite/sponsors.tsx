@@ -518,8 +518,9 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
                     </label>
                     <input
                       type="tel"
+                      inputMode="tel"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
                       placeholder="+1 (555) 000-0000"
                       className="form-field mt-1 text-sm"
                     />

@@ -473,8 +473,9 @@ export function LiveChatWidget({ event }: LiveChatWidgetProps = {}) {
                     <input
                       type="tel"
                       required
+                      inputMode="tel"
                       value={formState.phone}
-                      onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
+                      onChange={(e) => setFormState({ ...formState, phone: e.target.value.replace(/[^0-9+\-\s()]/g, '') })}
                       placeholder="+1 (555) 000-0000"
                       className="w-full pl-9 pr-3 py-2 bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-xl text-xs text-[hsl(var(--foreground))] focus:outline-none focus:border-[hsl(var(--secondary))] transition"
                     />
