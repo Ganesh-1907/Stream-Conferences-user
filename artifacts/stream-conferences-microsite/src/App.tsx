@@ -1727,7 +1727,7 @@ function Home() {
             {/* Main Headline */}
             <h1 className=" text-2xl sm:text-4xl md:text-5xl lg:text-[48px] xl:text-[56px] font-black uppercase leading-[1.1] tracking-tight text-white">
               <span className="block break-words sm:whitespace-nowrap">CONNECTING MINDS,</span>
-              <span className="block break-words sm:whitespace-nowrap text-[hsl(var(--accent))]">ADVANCING SCIENCE.</span>
+              <span className="block break-words sm:whitespace-nowrap text-[hsl(var(--accent))]">ADVANCING SCIENCE</span>
             </h1>
 
             {/* Description Paragraph */}
