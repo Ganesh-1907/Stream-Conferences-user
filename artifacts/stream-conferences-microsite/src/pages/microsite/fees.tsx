@@ -184,7 +184,7 @@ export function FeesPage({ event }: { event: EventData }) {
       <div className="container-wide py-8 sm:py-12 space-y-8">
         {/* Currency Selector */}
         <div className="bg-[#f0f4f8] dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 max-w-xl mx-auto text-center shadow-xs">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-3 font-['Space_Grotesk']">
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-3 ">
             Choose your Currency
           </h3>
           <div className="flex items-center justify-center gap-6 sm:gap-8 flex-wrap">

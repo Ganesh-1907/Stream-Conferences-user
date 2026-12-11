@@ -120,7 +120,7 @@ export function VenuePage({ event }: { event: EventData }) {
                             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[hsl(var(--secondary))]">
                               Venue Name
                             </span>
-                            <h3 className="text-lg sm:text-xl font-bold text-[hsl(var(--foreground))] tracking-tight font-['Space_Grotesk'] capitalize leading-snug">
+                            <h3 className="text-lg sm:text-xl font-bold text-[hsl(var(--foreground))] tracking-tight  capitalize leading-snug">
                               {venueName}
                             </h3>
                           </div>
@@ -288,7 +288,7 @@ export function VenuePage({ event }: { event: EventData }) {
             {subImages.length > 0 && (
               <section className="space-y-6">
                 <div>
-                  <h3 className="text-2xl font-bold text-[hsl(var(--foreground))] font-['Space_Grotesk']">
+                  <h3 className="text-2xl font-bold text-[hsl(var(--foreground))] ">
                     Venue Gallery & Photos
                   </h3>
                 </div>
@@ -341,7 +341,7 @@ function AttractionCard({ item }: { item: CityAttraction }) {
       </div>
       <div className="p-3.5 flex-1 flex flex-col justify-between gap-2 bg-[hsl(var(--card))]">
         {item.name ? (
-          <h4 className="font-bold text-sm sm:text-base text-[hsl(var(--foreground))] font-['Space_Grotesk'] line-clamp-2 leading-snug group-hover:text-[hsl(var(--secondary))] transition-colors">
+          <h4 className="font-bold text-sm sm:text-base text-[hsl(var(--foreground))]  line-clamp-2 leading-snug group-hover:text-[hsl(var(--secondary))] transition-colors">
             {item.name}
           </h4>
         ) : null}
@@ -411,7 +411,7 @@ function CityAttractionsMarquee({ attractions }: { attractions: CityAttraction[]
     <section className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h3 className="text-2xl font-bold text-[hsl(var(--foreground))] font-['Space_Grotesk']">
+          <h3 className="text-2xl font-bold text-[hsl(var(--foreground))] ">
             City Attractions
           </h3>
           <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mt-1">

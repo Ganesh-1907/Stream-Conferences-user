@@ -70,7 +70,7 @@ export function OrganizingCommitteePage({ event }: { event: EventData }) {
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-2xl font-['Space_Grotesk'] shadow-inner">
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-2xl  shadow-inner">
                 {getNameInitials(member.name, 'M')}
               </div>
             )}
@@ -86,7 +86,7 @@ export function OrganizingCommitteePage({ event }: { event: EventData }) {
         </div>
 
         {/* Member Name */}
-        <h3 className="font-['Space_Grotesk'] font-bold text-sm sm:text-base text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))] transition-colors line-clamp-2 text-center w-full px-1 min-h-[2.5rem] flex items-center justify-center leading-snug">
+        <h3 className=" font-bold text-sm sm:text-base text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))] transition-colors line-clamp-2 text-center w-full px-1 min-h-[2.5rem] flex items-center justify-center leading-snug">
           {member.name}
         </h3>
 
@@ -172,7 +172,7 @@ export function OrganizingCommitteePage({ event }: { event: EventData }) {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-4xl font-['Space_Grotesk']">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-4xl ">
                       {getNameInitials(selectedMember.name, 'M')}
                     </div>
                   )}
@@ -193,7 +193,7 @@ export function OrganizingCommitteePage({ event }: { event: EventData }) {
                 {/* Name as Key : Value */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm">
                   <span className="font-bold text-[hsl(var(--muted-foreground))] w-32 shrink-0">Name :</span>
-                  <span className="font-bold text-base sm:text-lg text-[hsl(var(--foreground))] font-['Space_Grotesk']">{selectedMember.name}</span>
+                  <span className="font-bold text-base sm:text-lg text-[hsl(var(--foreground))] ">{selectedMember.name}</span>
                 </div>
 
                 {selectedMember.role && (

@@ -664,8 +664,8 @@ export function RegisterPage({ event }: { event: EventData }) {
               <Check size={32} className="text-green-600" />
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-[hsl(var(--foreground))] font-['Space_Grotesk']">Registration Complete!</h3>
-              <p className="mt-2 text-base text-[hsl(var(--muted-foreground))]">Your registration and payment have been successfully recorded. A confirmation email has been sent to {email}.</p>
+              <h3 className="text-2xl font-bold text-[hsl(var(--foreground))] ">Registration Complete!</h3>
+              <p className="mt-2 text-base text-[hsl(var(--muted-foreground))]">Your registration and payment have been successfully recorded. A confirmation email has been sent to {email}</p>
             </div>
             <button
               onClick={() => {

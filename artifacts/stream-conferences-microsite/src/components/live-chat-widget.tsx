@@ -621,7 +621,7 @@ export function LiveChatWidget({ event }: LiveChatWidgetProps = {}) {
                   strokeWidth: '3.5px',
                   paintOrder: 'stroke fill',
                   strokeLinejoin: 'round',
-                  fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
+                  fontFamily: "'Times New Roman', Times, serif",
                 }}
               >
                 <textPath href="#weAreHereArc" startOffset="50%" textAnchor="middle">

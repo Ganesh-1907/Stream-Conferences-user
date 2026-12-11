@@ -253,6 +253,7 @@ export function EventMicrosite({ subdomain, customBase }: { subdomain: string; c
         venueDetails: obj(cc.venueDetails) as any,
         program: arr(cc.program),
         headerBanners: arr(cc.headerBanners),
+        headerBannerLinks: arr(cc.headerBannerLinks),
         welcomeBannerTitle: scalar(cc.welcomeBannerTitle, ''),
         welcomeBannerDescription: scalar(cc.welcomeBannerDescription, ''),
         brochureUrl: scalar(cc.brochureUrl, ''),

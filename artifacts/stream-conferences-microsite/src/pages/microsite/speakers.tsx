@@ -93,7 +93,7 @@ export function SpeakersPage({ event }: { event: EventData }) {
             <div className="w-16 h-16 rounded-2xl bg-[hsl(var(--primary)/0.12)] text-[hsl(var(--primary))] flex items-center justify-center mx-auto">
               <Award size={32} />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-[hsl(var(--foreground))]">
+            <h2 className="text-2xl sm:text-3xl font-bold  text-[hsl(var(--foreground))]">
               Speakers & Panelists To Be Announced Soon
             </h2>
             <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))] leading-relaxed max-w-lg mx-auto">
@@ -128,7 +128,7 @@ export function SpeakersPage({ event }: { event: EventData }) {
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-2xl font-['Space_Grotesk'] shadow-inner">
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-2xl  shadow-inner">
                 {getNameInitials(speaker.name, 'S')}
               </div>
             )}
@@ -144,7 +144,7 @@ export function SpeakersPage({ event }: { event: EventData }) {
         </div>
 
         {/* Speaker Name */}
-        <h3 className="font-['Space_Grotesk'] font-bold text-sm sm:text-base text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))] transition-colors line-clamp-2 text-center w-full px-1 min-h-[2.5rem] flex items-center justify-center leading-snug">
+        <h3 className=" font-bold text-sm sm:text-base text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))] transition-colors line-clamp-2 text-center w-full px-1 min-h-[2.5rem] flex items-center justify-center leading-snug">
           {speaker.name}
         </h3>
 
@@ -240,7 +240,7 @@ export function SpeakersPage({ event }: { event: EventData }) {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-4xl font-['Space_Grotesk']">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-4xl ">
                         {getNameInitials(selectedSpeaker.name, 'S')}
                       </div>
                     )}
@@ -259,7 +259,7 @@ export function SpeakersPage({ event }: { event: EventData }) {
                   {/* Name */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm">
                     <span className="font-bold text-[hsl(var(--muted-foreground))] w-32 shrink-0">Name :</span>
-                    <span className="font-bold text-base sm:text-lg text-[hsl(var(--foreground))] font-['Space_Grotesk']">{selectedSpeaker.name}</span>
+                    <span className="font-bold text-base sm:text-lg text-[hsl(var(--foreground))] ">{selectedSpeaker.name}</span>
                   </div>
 
                   {/* Category */}

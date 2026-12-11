@@ -1,11 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@400;700&family=Cinzel:wght@400;700&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
-/* Use one typography family consistently across the main site and microsites. */
-body, button, input, select, textarea {
-  font-family: 'Times New Roman', Times, serif;
+/* One typeface everywhere on the main site and microsites: Times New Roman.
+   !important is deliberate: it also wins over fonts set inline, by component libraries, and inside
+   admin-written rich text (blogs, terms, guidelines, descriptions) that may carry its own font. */
+html, body, body *, body *::before, body *::after {
+  font-family: 'Times New Roman', Times, serif !important;
 }
 
 /* Ensure bold text inside prose/rich-text inherits custom colors (e.g. red/blue highlights) */
@@ -44,6 +45,7 @@ body, button, input, select, textarea {
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   --font-sans: var(--app-font-sans);
+  --font-serif: var(--app-font-sans);
   --font-mono: var(--app-font-mono);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -179,7 +181,7 @@ body, button, input, select, textarea {
 
 .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
   color: hsl(var(--foreground));
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Times New Roman', Times, serif;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -424,16 +426,25 @@ body, button, input, select, textarea {
 .ornament::before { content: ''; position: absolute; width: 68px; height: 3px; background: hsl(var(--primary)); top: -16px; left: 0; }
 .page-intro { background: hsl(var(--background)); color: hsl(var(--foreground)); border-bottom: 1px solid hsl(var(--border)); position: relative; overflow: hidden; }
 .page-intro::before { display: none; }
-.page-title { font: 700 clamp(32px, 5.5vw, 56px)/1.08 'Space Grotesk', sans-serif; letter-spacing: -.04em; max-width: 950px; margin: 0; color: hsl(var(--foreground)); }
+.page-title { font: 700 clamp(32px, 5.5vw, 56px)/1.08 'Times New Roman', Times, serif; letter-spacing: -.04em; max-width: 950px; margin: 0; color: hsl(var(--foreground)); }
 .page-copy { max-width: 850px; font-size: clamp(16px, 2.5vw, 19px); line-height: 1.7; color: hsl(var(--muted-foreground)); margin: 24px 0 0; padding-left: 24px; border-left: 3px solid hsl(var(--primary)); font-style: italic; }
 .bg-grid { background-image: none; }
 /* ===== Dynamic Hero Split & Theme Styling ===== */
+/* The gradient stops 4px short of the section's bottom edge (background-size + no-repeat). At
+   fractional display scaling (125% / 175%) that edge falls between device pixels and any
+   gradient colour reaching it shows as a thin tinted line under the wave; the wave fills the
+   uncovered strip with the page background colour instead. The shorthand below resets
+   background-size/repeat, so both rules must repeat them. */
 .hero-slant-bg {
   background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%) !important;
+  background-size: 100% calc(100% - 4px) !important;
+  background-repeat: no-repeat !important;
   transition: background 0.4s ease;
 }
 .dark .hero-slant-bg {
   background: linear-gradient(135deg, hsl(var(--primary) / 0.8) 0%, hsl(var(--secondary) / 0.8) 50%, hsl(var(--secondary) / 0.7) 100%) !important;
+  background-size: 100% calc(100% - 4px) !important;
+  background-repeat: no-repeat !important;
   transition: background 0.4s ease;
 }
 @media (min-width: 1024px) {
@@ -444,7 +455,7 @@ body, button, input, select, textarea {
 .hero-grad { background-image: radial-gradient(ellipse 80% 60% at 20% 10%, hsl(var(--secondary) / .4), transparent 55%), linear-gradient(160deg, hsl(var(--background)) 0%, hsl(var(--muted)) 100%); }
 .badge-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.15); color: white; padding: 6px 14px; font-family: var(--app-font-mono); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 600; backdrop-filter: blur(8px); }
 .stat-card { border-radius: 20px; border: 1px solid hsl(0 0% 100% / .2); background: hsl(0 0% 100% / .1); backdrop-filter: blur(12px); padding: 18px 22px; color: white; }
-.stat-card .stat-num { font: 700 clamp(26px, 4vw, 40px)/1 'Space Grotesk', sans-serif; letter-spacing: -.03em; color: hsl(var(--primary)); }
+.stat-card .stat-num { font: 700 clamp(26px, 4vw, 40px)/1 'Times New Roman', Times, serif; letter-spacing: -.03em; color: hsl(var(--primary)); }
 .section-eyebrow { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 900; line-height: 1.25; letter-spacing: -0.025em; text-transform: uppercase; color: hsl(var(--secondary)); display: block; width: 100%; text-align: left; }
 .btn-grad { background-image: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary))); color: white; box-shadow: 0 10px 26px hsl(var(--primary) / .4); transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
 .btn-grad:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 16px 32px hsl(var(--primary) / .5); }
@@ -454,7 +465,7 @@ body, button, input, select, textarea {
 /* Clean, flowing styles - no boxes */
 .content-section { padding: 3rem 0; border-bottom: 1px solid hsl(var(--border)); }
 .content-section:last-child { border-bottom: none; }
-.section-heading { font: 700 clamp(24px, 4vw, 36px)/1.15 'Space Grotesk', sans-serif; letter-spacing: -.02em; color: hsl(var(--foreground)); margin-bottom: 1.5rem; }
+.section-heading { font: 700 clamp(24px, 4vw, 36px)/1.15 'Times New Roman', Times, serif; letter-spacing: -.02em; color: hsl(var(--foreground)); margin-bottom: 1.5rem; }
 .section-subheading { font-size: 1.2rem; color: hsl(var(--muted-foreground)); line-height: 1.6; margin-bottom: 2rem; max-width: 65ch; }
 /* Speaker card - minimal */
 .speaker-item { display: flex; gap: 1.5rem; padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); }

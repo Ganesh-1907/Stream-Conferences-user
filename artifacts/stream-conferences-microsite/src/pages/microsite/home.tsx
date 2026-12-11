@@ -18,7 +18,6 @@ import {
 import { getNameInitials, formatTime12h } from '@/lib/utils';
 
 const SERVER_ORIGIN = import.meta.env.VITE_SERVER_ORIGIN || 'http://localhost:7867';
-const MAIN_WEBSITE_URL = import.meta.env.VITE_MAIN_WEBSITE_URL || 'https://streamconferences.com';
 const mediaUrl = (u: string): string => (!u ? '' : u.startsWith('http') ? u : `${SERVER_ORIGIN}${u}`);
 
 function formatDateRange(event: EventData): string {
@@ -104,7 +103,14 @@ function downloadIcsCalendarReminder(event: EventData) {
   document.body.removeChild(link);
 }
 
-function HeaderBannerCarousel({ banners, title, location }: { banners: string[]; title: string; location: string }) {
+// Only allow a path on this site or an http(s) URL; anything else falls back to the home page.
+function cleanBannerLink(v?: string): string {
+  const t = (v || '').trim();
+  if (/^\/(?!\/)\S*$/.test(t) || /^https?:\/\/\S+$/i.test(t)) return t;
+  return '/';
+}
+
+function HeaderBannerCarousel({ banners, title, location }: { banners: { url: string; link: string }[]; title: string; location: string }) {
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -125,20 +131,29 @@ function HeaderBannerCarousel({ banners, title, location }: { banners: string[];
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="relative w-full aspect-[1500/500] rounded-2xl md:rounded-3xl overflow-hidden shadow-xl border border-[hsl(var(--border))] group bg-black/5">
-        {banners.map((imgUrl, idx) => (
-          <div
-            key={idx}
-            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-              idx === current ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-            }`}
-          >
+        {banners.map((banner, idx) => {
+          const img = (
             <img
-              src={imgUrl}
+              src={banner.url}
               alt={`${title} banner ${idx + 1}`}
               className="w-full h-full object-cover"
             />
-          </div>
-        ))}
+          );
+          return (
+            <div
+              key={idx}
+              className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                idx === current ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            >
+              {/^https?:\/\//i.test(banner.link) ? (
+                <a href={banner.link} target="_blank" rel="noopener noreferrer" className="block w-full h-full" data-testid={`link-banner-${idx}`}>{img}</a>
+              ) : (
+                <Link href={banner.link} className="block w-full h-full" data-testid={`link-banner-${idx}`}>{img}</Link>
+              )}
+            </div>
+          );
+        })}
 
         {/* Carousel Prev/Next Buttons */}
         {banners.length > 1 && (
@@ -234,17 +249,20 @@ export function HomePage({ event }: { event: EventData }) {
     return Array.isArray(event.faqs) ? [...event.faqs].sort((a, b) => (a.order || 0) - (b.order || 0)) : [];
   }, [event.faqs]);
 
-  const headerBanners = useMemo(() => {
-    const list: string[] = [];
+  // Each banner carries its click-through link: a path on this site ("/register"), a full https URL,
+  // or empty (falls back to the home page).
+  const headerBannerItems = useMemo(() => {
+    const list: { url: string; link: string }[] = [];
     if (Array.isArray(event.headerBanners) && event.headerBanners.length > 0) {
-      list.push(...event.headerBanners.map((u) => mediaUrl(u)));
+      event.headerBanners.forEach((u, i) => list.push({ url: mediaUrl(u), link: cleanBannerLink(event.headerBannerLinks?.[i]) }));
     }
     if (event.bannerUrl && !event.bannerUrl.endsWith('.pdf')) {
       const bUrl = mediaUrl(event.bannerUrl);
-      if (!list.includes(bUrl)) list.push(bUrl);
+      if (!list.some((b) => b.url === bUrl)) list.push({ url: bUrl, link: '/' });
     }
     return list;
-  }, [event.headerBanners, event.bannerUrl]);
+  }, [event.headerBanners, event.headerBannerLinks, event.bannerUrl]);
+  const headerBanners = useMemo(() => headerBannerItems.map((b) => b.url), [headerBannerItems]);
 
   const heroImage = headerBanners[0] || (event.bannerUrl && !event.bannerUrl.endsWith('.pdf') ? mediaUrl(event.bannerUrl) : '') || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2070&auto=format&fit=crop';
 
@@ -357,8 +375,11 @@ export function HomePage({ event }: { event: EventData }) {
           </div>
         </div>
 
-        {/* Dynamic & Distinct Organic SVG Wave Curve at Bottom of Hero */}
-        <div className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-10">
+        {/* Dynamic & Distinct Organic SVG Wave Curve at Bottom of Hero.
+            Overshoots the section by 1px at the bottom and 4px on each side (the section's
+            overflow-hidden trims it) so the SVG's anti-aliased edges never land inside the
+            visible area at fractional display scaling (125% / 175%). */}
+        <div className="absolute -bottom-px -left-1 -right-1 overflow-hidden leading-none pointer-events-none z-10">
           <svg
             className="relative block w-full h-16 sm:h-20 md:h-24 lg:h-32 text-[hsl(var(--background))]"
             viewBox="0 0 1440 160"
@@ -378,7 +399,7 @@ export function HomePage({ event }: { event: EventData }) {
           <div className="lg:col-span-8 w-full flex flex-col justify-center">
             {headerBanners.length > 0 ? (
               <HeaderBannerCarousel
-                banners={headerBanners}
+                banners={headerBannerItems}
                 title={event.title}
                 location={event.venue || event.location || ''}
               />
@@ -395,12 +416,8 @@ export function HomePage({ event }: { event: EventData }) {
           <div className="lg:col-span-4 w-full flex flex-col items-center justify-center gap-4 sm:gap-5">
             {/* Direct Circular Logo Disc */}
             {event.logoUrl ? (
-              <a
-                href={MAIN_WEBSITE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative w-48 h-48 sm:w-56 sm:h-56 md:w-60 md:h-60 lg:w-64 lg:h-64 rounded-full ring-4 sm:ring-6 ring-[hsl(var(--primary)/0.25)] bg-transparent shadow-2xl flex items-center justify-center p-0 overflow-hidden transition-all duration-300 transform hover:scale-105 group shrink-0 cursor-pointer"
-                title="Visit Stream Conferences"
+              <div
+                className="relative w-48 h-48 sm:w-56 sm:h-56 md:w-60 md:h-60 lg:w-64 lg:h-64 rounded-full ring-4 sm:ring-6 ring-[hsl(var(--primary)/0.25)] bg-transparent shadow-2xl flex items-center justify-center p-0 overflow-hidden transition-all duration-300 transform hover:scale-105 group shrink-0 "
                 data-testid="link-hero-logo"
               >
                 <img
@@ -408,18 +425,14 @@ export function HomePage({ event }: { event: EventData }) {
                   alt={event.title}
                   className="w-full h-full object-cover rounded-full transition-transform duration-300 group-hover:scale-105"
                 />
-              </a>
+              </div>
             ) : (
-              <a
-                href={MAIN_WEBSITE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative w-48 h-48 sm:w-56 sm:h-56 md:w-60 md:h-60 lg:w-64 lg:h-64 rounded-full ring-4 sm:ring-6 ring-[hsl(var(--primary)/0.25)] bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] shadow-2xl flex items-center justify-center p-6 shrink-0 text-white text-4xl sm:text-5xl lg:text-6xl font-extrabold font-['Space_Grotesk'] transition-all duration-300 transform hover:scale-105 cursor-pointer"
-                title="Visit Stream Conferences"
+              <div
+                className="relative w-48 h-48 sm:w-56 sm:h-56 md:w-60 md:h-60 lg:w-64 lg:h-64 rounded-full ring-4 sm:ring-6 ring-[hsl(var(--primary)/0.25)] bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] shadow-2xl flex items-center justify-center p-6 shrink-0 text-white text-4xl sm:text-5xl lg:text-6xl font-extrabold  transition-all duration-300 transform hover:scale-105 "
                 data-testid="link-hero-logo"
               >
                 {getNameInitials(event.title, 'SC')}
-              </a>
+              </div>
             )}
 
             {/* Action Button: Reminder to Join !! with Dropdown */}
@@ -496,7 +509,7 @@ export function HomePage({ event }: { event: EventData }) {
           <div className="rounded-3xl border border-[hsl(var(--primary)/0.3)] bg-gradient-to-br from-[hsl(var(--primary)/0.08)] to-[hsl(var(--secondary)/0.08)] p-6 sm:p-8 shadow-lg">
             {event.welcomeBannerTitle && (
               <div
-                className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[hsl(var(--primary))] mb-3 [&_p]:m-0 [&_p]:leading-snug"
+                className="text-2xl sm:text-3xl font-black  text-[hsl(var(--primary))] mb-3 [&_p]:m-0 [&_p]:leading-snug"
                 dangerouslySetInnerHTML={{ __html: event.welcomeBannerTitle }}
               />
             )}
@@ -552,7 +565,7 @@ export function HomePage({ event }: { event: EventData }) {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-2xl font-['Space_Grotesk'] shadow-inner">
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-2xl  shadow-inner">
                           {getNameInitials(speaker.name, 'S')}
                         </div>
                       )}
@@ -568,7 +581,7 @@ export function HomePage({ event }: { event: EventData }) {
                   </div>
 
                   {/* Speaker Name */}
-                  <h3 className="font-['Space_Grotesk'] font-bold text-sm sm:text-base text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))] transition-colors line-clamp-2 text-center w-full px-1 min-h-[2.5rem] flex items-center justify-center leading-snug">
+                  <h3 className=" font-bold text-sm sm:text-base text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))] transition-colors line-clamp-2 text-center w-full px-1 min-h-[2.5rem] flex items-center justify-center leading-snug">
                     {speaker.name}
                   </h3>
 
@@ -610,7 +623,7 @@ export function HomePage({ event }: { event: EventData }) {
             <div className="w-16 h-16 rounded-2xl bg-[hsl(var(--primary)/0.12)] text-[hsl(var(--primary))] flex items-center justify-center mx-auto">
               <Users size={32} />
             </div>
-            <h3 className="text-2xl font-bold font-['Space_Grotesk'] text-[hsl(var(--foreground))]">
+            <h3 className="text-2xl font-bold  text-[hsl(var(--foreground))]">
               Keynote Speakers & Panelists To Be Announced Soon
             </h3>
             <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))] leading-relaxed">
@@ -648,14 +661,14 @@ export function HomePage({ event }: { event: EventData }) {
                     />
                   </div>
                 ) : (
-                  <div className="w-full sm:w-60 md:w-72 aspect-[3/2] shrink-0 rounded-2xl bg-[hsl(var(--primary)/.08)] border border-[hsl(var(--primary)/.18)] flex items-center justify-center text-4xl sm:text-5xl font-black text-[hsl(var(--primary))] font-['Space_Grotesk'] shadow-sm">
-                    {(i + 1).toString().padStart(2, '0')}
+                  <div className="w-full sm:w-60 md:w-72 aspect-[3/2] shrink-0 rounded-2xl bg-[hsl(var(--primary)/.08)] border border-[hsl(var(--primary)/.18)] flex items-center justify-center text-4xl sm:text-5xl font-black text-[hsl(var(--primary))]  shadow-sm">
+                    <Layers className="h-12 w-12 sm:h-14 sm:w-14" />
                   </div>
                 )}
 
                 {/* Right Side: Title, Clamped Description, Read More Button & Links */}
                 <div className="flex-1 pt-1 space-y-3">
-                  <h3 className="font-extrabold text-xl sm:text-2xl text-[hsl(var(--foreground))] font-['Space_Grotesk'] leading-snug">
+                  <h3 className="font-extrabold text-xl sm:text-2xl text-[hsl(var(--foreground))]  leading-snug">
                     {track.title}
                   </h3>
                   {track.description && (
@@ -808,7 +821,7 @@ export function HomePage({ event }: { event: EventData }) {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-4xl font-['Space_Grotesk']">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] text-white font-bold text-4xl ">
                       {getNameInitials(selectedSpeaker.name, 'S')}
                     </div>
                   )}
@@ -829,7 +842,7 @@ export function HomePage({ event }: { event: EventData }) {
                 {/* Name */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm">
                   <span className="font-bold text-[hsl(var(--muted-foreground))] w-32 shrink-0">Name :</span>
-                  <span className="font-bold text-base sm:text-lg text-[hsl(var(--foreground))] font-['Space_Grotesk']">{selectedSpeaker.name}</span>
+                  <span className="font-bold text-base sm:text-lg text-[hsl(var(--foreground))] ">{selectedSpeaker.name}</span>
                 </div>
 
                 {/* Category / Role */}

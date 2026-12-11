@@ -131,7 +131,7 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
           {sponsorsList.length === 0 ? (
             <div className="text-center py-10 bg-[hsl(var(--background))] border border-[hsl(var(--border))] rounded-2xl p-6 space-y-2">
               <Award size={36} className="mx-auto text-[hsl(var(--primary))]" />
-              <h4 className="text-lg font-bold font-['Space_Grotesk']">Official Sponsors To Be Announced</h4>
+              <h4 className="text-lg font-bold ">Official Sponsors To Be Announced</h4>
               <p className="text-xs text-[hsl(var(--muted-foreground))] max-w-md mx-auto">
                 Confirmed sponsors and exhibiting companies for {conferenceTitle} will be showcased here.
               </p>
@@ -201,11 +201,11 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 lg:grid-flow-col gap-8 items-stretch">
           {/* Column 1: Elite & Gold */}
-          <div className="space-y-8">
+          <div className="contents">
             {/* Elite Sponsor Card */}
-            <div className="card-lift rounded-2xl border-2 border-[hsl(var(--primary))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-lg shadow-[hsl(var(--primary)/.05)] relative overflow-hidden">
+            <div className="card-lift flex flex-col h-full rounded-2xl border-2 border-[hsl(var(--primary))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-lg shadow-[hsl(var(--primary)/.05)] relative overflow-hidden">
               <div className="absolute top-0 right-0 bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] px-4 py-1 rounded-bl-xl text-[11px] font-mono uppercase font-bold tracking-wider">
                 Top Tier
               </div>
@@ -214,14 +214,14 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
                   <Sparkles size={22} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-['Space_Grotesk'] font-bold text-[hsl(var(--primary))]">
+                  <h3 className="text-2xl  font-bold text-[hsl(var(--primary))]">
                     Elite Sponsor
                   </h3>
                   <p className="text-xs text-[hsl(var(--muted-foreground))]">Highest priority visibility & thought leadership</p>
                 </div>
               </div>
 
-              <div className="divide-y divide-[hsl(var(--border))]">
+              <div className="divide-y divide-[hsl(var(--border))] flex-1">
                 {eliteBenefits.map((benefit, idx) => (
                   <div key={idx} className="py-3 flex items-start gap-3 text-sm text-[hsl(var(--foreground))]">
                     <Check size={16} className="text-[hsl(var(--primary))] shrink-0 mt-0.5" />
@@ -242,20 +242,20 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
             </div>
 
             {/* Gold Sponsor Card */}
-            <div className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-sm">
+            <div className="card-lift flex flex-col h-full rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                   <Award size={22} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-['Space_Grotesk'] font-bold text-amber-600 dark:text-amber-400">
+                  <h3 className="text-2xl  font-bold text-amber-600 dark:text-amber-400">
                     Gold Sponsor
                   </h3>
                   <p className="text-xs text-[hsl(var(--muted-foreground))]">Prominent branding & technical workshop presence</p>
                 </div>
               </div>
 
-              <div className="divide-y divide-[hsl(var(--border))]">
+              <div className="divide-y divide-[hsl(var(--border))] flex-1">
                 {goldBenefits.map((benefit, idx) => (
                   <div key={idx} className="py-3 flex items-start gap-3 text-sm text-[hsl(var(--foreground))]">
                     <Check size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -277,22 +277,22 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
           </div>
 
           {/* Column 2: Silver & Exhibition */}
-          <div className="space-y-8">
+          <div className="contents">
             {/* Silver Sponsor Card */}
-            <div className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-sm">
+            <div className="card-lift flex flex-col h-full rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-11 h-11 rounded-xl bg-[hsl(var(--secondary)/.15)] text-[hsl(var(--secondary))] flex items-center justify-center">
                   <ShieldCheck size={22} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-['Space_Grotesk'] font-bold text-[hsl(var(--secondary))]">
+                  <h3 className="text-2xl  font-bold text-[hsl(var(--secondary))]">
                     Silver Sponsor
                   </h3>
                   <p className="text-xs text-[hsl(var(--muted-foreground))]">Targeted reach & dedicated exhibition booth</p>
                 </div>
               </div>
 
-              <div className="divide-y divide-[hsl(var(--border))]">
+              <div className="divide-y divide-[hsl(var(--border))] flex-1">
                 {silverBenefits.map((benefit, idx) => (
                   <div key={idx} className="py-3 flex items-start gap-3 text-sm text-[hsl(var(--foreground))]">
                     <Check size={16} className="text-[hsl(var(--secondary))] shrink-0 mt-0.5" />
@@ -313,20 +313,20 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
             </div>
 
             {/* Exhibition Card */}
-            <div className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-sm">
+            <div className="card-lift flex flex-col h-full rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-11 h-11 rounded-xl bg-[hsl(var(--primary)/.1)] text-[hsl(var(--primary))] flex items-center justify-center">
                   <Store size={22} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-['Space_Grotesk'] font-bold text-[hsl(var(--foreground))]">
+                  <h3 className="text-2xl  font-bold text-[hsl(var(--foreground))]">
                     Exhibition
                   </h3>
                   <p className="text-xs text-[hsl(var(--muted-foreground))]">Dedicated booth space & international participant networking</p>
                 </div>
               </div>
 
-              <div className="divide-y divide-[hsl(var(--border))]">
+              <div className="divide-y divide-[hsl(var(--border))] flex-1">
                 {exhibitionBenefits.map((benefit, idx) => (
                   <div key={idx} className="py-2.5 flex items-start gap-3 text-sm text-[hsl(var(--foreground))]">
                     <Check size={16} className="text-[hsl(var(--primary))] shrink-0 mt-0.5" />
@@ -358,7 +358,7 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
               <div className="w-10 h-10 rounded-xl bg-[hsl(var(--secondary)/.12)] text-[hsl(var(--secondary))] flex items-center justify-center font-bold">
                 <Award size={20} />
               </div>
-              <h3 className="text-xl font-['Space_Grotesk'] font-bold text-[hsl(var(--foreground))]">
+              <h3 className="text-xl  font-bold text-[hsl(var(--foreground))]">
                 Additional Sponsorship Packages
               </h3>
             </div>
@@ -384,7 +384,7 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
               <div className="w-10 h-10 rounded-xl bg-[hsl(var(--primary)/.12)] text-[hsl(var(--primary))] flex items-center justify-center font-bold">
                 <Sparkles size={20} />
               </div>
-              <h3 className="text-xl font-['Space_Grotesk'] font-bold text-[hsl(var(--foreground))]">
+              <h3 className="text-xl  font-bold text-[hsl(var(--foreground))]">
                 Advertisements
               </h3>
             </div>
@@ -415,7 +415,7 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-mono font-bold tracking-widest uppercase mb-4">
                 Exclusive Opportunity
               </div>
-              <h2 className="text-3xl md:text-4xl font-['Space_Grotesk'] font-bold tracking-tight text-white">
+              <h2 className="text-3xl md:text-4xl  font-bold tracking-tight text-white">
                 Avail the Opportunity!!
               </h2>
               <p className="mt-4 text-white/85 text-sm md:text-base leading-relaxed max-w-md">
@@ -460,7 +460,7 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
 
           {/* Right: Quick Partnership Brief Form */}
           <div className="p-8 md:p-12 flex flex-col justify-center">
-            <h3 className="text-2xl font-['Space_Grotesk'] font-bold text-[hsl(var(--foreground))]">
+            <h3 className="text-2xl  font-bold text-[hsl(var(--foreground))]">
               Submit Sponsorship Brief
             </h3>
             <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">

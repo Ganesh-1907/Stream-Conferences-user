@@ -18,7 +18,7 @@ export function MediaPartnersPage({ event }: { event: EventData }) {
         {mediaPartners.length === 0 ? (
           <div className="text-center py-16 bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-8 space-y-3 max-w-2xl mx-auto">
             <Award size={48} className="mx-auto text-[hsl(var(--primary))]" />
-            <h3 className="text-xl font-bold font-['Space_Grotesk']">Media Partners To Be Announced</h3>
+            <h3 className="text-xl font-bold ">Media Partners To Be Announced</h3>
             <p className="text-sm text-[hsl(var(--muted-foreground))] max-w-md mx-auto">
               Our official media partners and press collaborators for this summit will be listed here shortly.
             </p>

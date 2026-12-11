@@ -1,9 +1,11 @@
 import {
   Component,
+  useEffect,
   type ComponentType,
   type ErrorInfo,
   type ReactNode,
 } from 'react';
+import { isStaleVersionError, reloadForNewVersion } from '@/lib/stale-version';
 
 export interface ErrorFallbackProps {
   error: Error;
@@ -36,6 +38,13 @@ function toError(value: unknown): Error {
 }
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
+  // A tab opened before a new deployment asking for script files that no longer exist: "Try again"
+  // can never succeed (the failed load is cached), so reload once automatically to get the new version.
+  const stale = isStaleVersionError(error);
+  useEffect(() => {
+    if (stale) reloadForNewVersion();
+  }, [stale]);
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
       <div className="max-w-lg w-full text-center">
@@ -54,10 +63,10 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
         ) : null}
         <button
           type="button"
-          onClick={resetError}
+          onClick={stale ? () => window.location.reload() : resetError}
           className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
         >
-          Try again
+          {stale ? 'Reload page' : 'Try again'}
         </button>
       </div>
     </div>

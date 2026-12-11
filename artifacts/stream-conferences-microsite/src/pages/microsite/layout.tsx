@@ -49,6 +49,7 @@ export interface EventData {
   logoUrl?: string;
   subjectImageUrl?: string;
   headerBanners?: string[];
+  headerBannerLinks?: string[];
   fees?: { type: string; dateLabel: string; deadline?: string | Date; usd: number; gbp: number; eur: number }[];
   globalAddonTitle?: string;
   globalAddons?: { id?: string; title: string; levels: { id?: string; title: string; usd: number; gbp: number; eur: number }[] }[];
@@ -111,9 +112,9 @@ function pageMetaKeyFor(location: string): string | undefined {
     '/sponsors': 'sponsors',
     '/exhibitors': 'sponsors',
     '/sponsors-exhibitors': 'sponsors',
-    '/partners': 'collaborators',
+    '/partners': 'sponsors',
     '/media-partners': 'mediaPartners',
-    '/tracks': 'scientificProgram',
+    '/tracks': 'tracks',
     '/faq': 'faq',
     '/guidelines': 'speakerGuidelines',
     '/venue': 'venue',
@@ -222,7 +223,9 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
 
     // 1. Browser Tab Title: per-page meta first, then metaTitle, then conference title
     const metaKey = pageMetaKeyFor(location);
-    const pageMeta = metaKey ? event?.pageMeta?.[metaKey] : undefined;
+    const pageMeta = metaKey
+      ? (event?.pageMeta?.[metaKey] ?? (metaKey === 'tracks' ? event?.pageMeta?.scientificProgram : undefined))
+      : undefined;
     const resolvedTitle = pageMeta?.title?.trim()
       || event?.metaTitle?.trim()
       || (event?.title ? `${event.title} · Stream Conferences` : 'Stream Conferences');
@@ -990,11 +993,11 @@ function MicrositeFooter({ event, navItems }: { event: EventData; navItems: NavI
                   className="h-11 w-11 rounded-xl object-contain bg-white/15 p-1 border border-white/25 shrink-0"
                 />
               ) : (
-                <div className="h-11 w-11 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center font-black text-sm font-['Space_Grotesk'] text-white shrink-0 shadow-sm">
+                <div className="h-11 w-11 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center font-black text-sm  text-white shrink-0 shadow-sm">
                   {((event?.title || 'SC').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('') || 'SC').toUpperCase()}
                 </div>
               )}
-              <h3 className="font-['Space_Grotesk'] text-lg font-bold line-clamp-2 !text-white">{event?.title || 'Stream Conferences'}</h3>
+              <h3 className=" text-lg font-bold line-clamp-2 !text-white">{event?.shortTitle?.trim() || event?.title || 'Stream Conferences'}</h3>
             </div>
             {event?.organizerContact?.name && <p className="mt-3 text-base text-white/90">{event.organizerContact.name}</p>}
             {event?.organizerContact?.address && <p className="mt-1 text-base text-white/90">{event.organizerContact.address}</p>}
@@ -1039,14 +1042,7 @@ function MicrositeFooter({ event, navItems }: { event: EventData; navItems: NavI
         <div className="mt-10 pt-6 border-t border-white/20 text-center text-xs !text-white">
           <p className="!text-white font-medium">
             Powered by{' '}
-            <a
-              href={MAIN_WEBSITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="!text-white hover:text-white/80 underline underline-offset-2 transition-colors font-bold"
-            >
-              Stream Conferences
-            </a>
+            <span className="!text-white font-bold">Stream Conferences</span>
           </p>
         </div>
       </div>

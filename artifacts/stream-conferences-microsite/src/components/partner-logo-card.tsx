@@ -36,13 +36,13 @@ export function PartnerLogoCard({
         ) : (
           <div className="w-full h-full bg-[hsl(var(--primary)/0.08)] text-[hsl(var(--primary))] flex items-center justify-center font-bold text-base gap-2 p-2">
             <Award size={24} />
-            <span className="font-['Space_Grotesk'] line-clamp-1">{displayName}</span>
+            <span className=" line-clamp-1">{displayName}</span>
           </div>
         )}
       </div>
 
       {/* Name Label */}
-      <h4 className="mt-2.5 text-sm sm:text-base font-extrabold text-[hsl(var(--foreground))] text-center line-clamp-1 group-hover:text-[hsl(var(--primary))] transition-colors font-['Space_Grotesk']">
+      <h4 className="mt-2.5 text-sm sm:text-base font-extrabold text-[hsl(var(--foreground))] text-center line-clamp-1 group-hover:text-[hsl(var(--primary))] transition-colors ">
         {displayName}
       </h4>
     </div>

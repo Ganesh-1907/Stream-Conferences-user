@@ -36,6 +36,11 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  MessagesSquare,
+  Target,
+  Rocket,
+  Lightbulb,
+  Compass,
   Sun,
   Users,
   X,
@@ -332,6 +337,7 @@ type EventItem = {
 function EventList({ initial: initialStatus = 'upcoming' }: { initial?: Status }) {
   const [location] = useLocation();
   const { events: eventsList } = useContext(APIContext);
+  useResources('conferences');
 
   const getStatusFromUrl = (): Status => {
     if (typeof window !== 'undefined') {
@@ -451,19 +457,19 @@ function EventList({ initial: initialStatus = 'upcoming' }: { initial?: Status }
                   <div className="relative aspect-[3/2] w-full bg-white dark:bg-slate-900/60 border-b border-[hsl(var(--border))] overflow-hidden flex items-center justify-center">
                     {e.subjectImageUrl ? (
                       <img 
-                        src={mediaUrl(e.subjectImageUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(e.subjectImageUrl)} 
                         alt={`${e.title} subject`} 
                         className="h-full w-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out" 
                       />
                     ) : e.logoUrl ? (
                       <img 
-                        src={mediaUrl(e.logoUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(e.logoUrl)} 
                         alt={`${e.title} logo`} 
                         className="h-full w-full object-contain p-2.5 group-hover:scale-108 transition-transform duration-500 ease-out" 
                       />
                     ) : e.bannerUrl ? (
                       <img 
-                        src={mediaUrl(e.bannerUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(e.bannerUrl)} 
                         alt={`${e.title} banner`} 
                         className="h-full w-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out" 
                       />
@@ -536,6 +542,20 @@ function useCountdown(targetDate?: string | Date) {
   };
 }
 
+// The kinds of server data the public site can show. Each one has its own API call and is only
+// fetched when a page that shows it is opened (see useResources below).
+type ResourceKey = 'conferences' | 'blogs' | 'exhibitors' | 'mentors' | 'people' | 'venues' | 'mainBrochure';
+
+const RESOURCE_PATHS: Record<ResourceKey, string> = {
+  conferences: '/conferences',
+  blogs: '/blogs',
+  exhibitors: '/exhibitors',
+  mentors: '/mentors',
+  people: '/people',
+  venues: '/venues',
+  mainBrochure: '/brochure/main',
+};
+
 interface APIContextType {
   conferences: any[];
   blogs: any[];
@@ -548,10 +568,14 @@ interface APIContextType {
   people: any[];
   venues: any[];
   mainBrochure: { title: string; fileUrl: string; fileName?: string; description?: string } | null;
+  /** True while some page's data is still loading for the first time. */
   loading: boolean;
+  /** True when some page's data failed to load and there is nothing to show for it. */
   error: boolean;
-  /** Re-fetches site data now (throttled unless `force` is true). */
+  /** Re-fetches the data of the pages currently open (throttled unless `force` is true). */
   refresh: (force?: boolean) => Promise<void>;
+  /** Registers that a page needs these kinds of data and fetches them if needed. Returns an "unregister" function. */
+  need: (keys: ResourceKey[]) => () => void;
 }
 
 const APIContext = createContext<APIContextType>({
@@ -568,8 +592,18 @@ const APIContext = createContext<APIContextType>({
   mainBrochure: null,
   loading: false,
   error: false,
-  refresh: async () => {}
+  refresh: async () => {},
+  need: () => () => {}
 });
+
+// Call this at the top of a page with the kinds of data it shows. The data is fetched the first
+// time any page asks for it (already-loaded data is shown instantly and quietly refreshed) and
+// is never fetched for pages that don't use it, so e.g. /about makes no data API calls at all.
+function useResources(...keys: ResourceKey[]) {
+  const { need } = useContext(APIContext);
+  const signature = keys.join(',');
+  useEffect(() => need(keys), [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 // How often the public site re-checks the server for new blogs, conferences, etc.
 const DATA_REFRESH_MIN_INTERVAL_MS = 30_000; // never refetch more often than this
@@ -585,88 +619,85 @@ function APIProvider({ children }: { children: ReactNode }) {
   const [people, setPeople] = useState<any[]>([]);
   const [venues, setVenues] = useState<any[]>([]);
   const [mainBrochure, setMainBrochure] = useState<{ title: string; fileUrl: string; fileName?: string } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [status, setStatus] = useState<Partial<Record<ResourceKey, 'loading' | 'ready' | 'failed'>>>({});
+  const loading = Object.values(status).some((s) => s === 'loading');
+  const error = Object.values(status).some((s) => s === 'failed');
 
   const mounted = useRef(true);
-  const lastLoadedAt = useRef(0);
-  const loadInFlight = useRef(false);
-  const hasData = useRef(false);
-  const refreshRef = useRef<(force?: boolean) => Promise<void>>(async () => {});
-  const refresh = (force = false) => refreshRef.current(force);
+  const loadedAt = useRef<Partial<Record<ResourceKey, number>>>({});
+  const inFlight = useRef<Partial<Record<ResourceKey, boolean>>>({});
+  const hasData = useRef<Partial<Record<ResourceKey, boolean>>>({});
+  // How many open pages currently show each kind of data (only these are refreshed in the background).
+  const wanted = useRef<Partial<Record<ResourceKey, number>>>({});
+
+  const setters: Record<ResourceKey, (data: any) => void> = {
+    conferences: setConferences,
+    blogs: setBlogs,
+    exhibitors: setExhibitors,
+    mentors: setMentors,
+    people: setPeople,
+    venues: setVenues,
+    mainBrochure: setMainBrochure,
+  };
+
+  // Loads ONE kind of data on its own: a failure here never affects any other kind, and a failed
+  // refresh keeps showing the data that is already on screen. Calls closer together than
+  // DATA_REFRESH_MIN_INTERVAL_MS are skipped unless `force` is set.
+  const loadResource = async (key: ResourceKey, force = false): Promise<void> => {
+    if (inFlight.current[key]) return;
+    if (!force && Date.now() - (loadedAt.current[key] || 0) < DATA_REFRESH_MIN_INTERVAL_MS) return;
+    inFlight.current[key] = true;
+    loadedAt.current[key] = Date.now();
+    if (!hasData.current[key]) setStatus((s) => ({ ...s, [key]: 'loading' }));
+    try {
+      // cache: 'no-store' so the browser never answers from its own HTTP cache.
+      const res = await fetch(`${API_BASE}${RESOURCE_PATHS[key]}`, { cache: 'no-store' });
+      // The main brochure may simply not exist yet, which is not an error.
+      if (!res.ok && key !== 'mainBrochure') throw new Error(`${key}: HTTP ${res.status}`);
+      const data = res.ok ? await res.json() : null;
+      if (!mounted.current) return;
+      setters[key](data);
+      hasData.current[key] = true;
+      setStatus((s) => ({ ...s, [key]: 'ready' }));
+    } catch (err) {
+      console.error(`Error fetching ${key}:`, err);
+      // Allow the very next trigger (navigation, tab focus) to retry straight away.
+      loadedAt.current[key] = 0;
+      if (mounted.current && !hasData.current[key]) setStatus((s) => ({ ...s, [key]: 'failed' }));
+    } finally {
+      inFlight.current[key] = false;
+    }
+  };
+
+  // Called by pages (through useResources) for the data they show.
+  const need = (keys: ResourceKey[]) => {
+    keys.forEach((k) => {
+      wanted.current[k] = (wanted.current[k] || 0) + 1;
+      loadResource(k);
+    });
+    return () => {
+      keys.forEach((k) => { wanted.current[k] = Math.max(0, (wanted.current[k] || 1) - 1); });
+    };
+  };
+
+  // Re-fetches only the data of the pages that are open right now.
+  const refresh = async (force = false): Promise<void> => {
+    const open = (Object.keys(wanted.current) as ResourceKey[]).filter((k) => (wanted.current[k] || 0) > 0);
+    await Promise.all(open.map((k) => loadResource(k, force)));
+  };
 
   useEffect(() => {
     mounted.current = true;
-    // Loads all site data. Runs on first load and again when the visitor returns to the tab,
-    // navigates, restores the page from the back/forward cache, or the data gets old (see below).
-    // Calls closer together than DATA_REFRESH_MIN_INTERVAL_MS are skipped unless `force` is set.
-    const fetchData = async (force = false) => {
-      if (loadInFlight.current) return;
-      if (!force && Date.now() - lastLoadedAt.current < DATA_REFRESH_MIN_INTERVAL_MS) return;
-      loadInFlight.current = true;
-      lastLoadedAt.current = Date.now();
-      // cache: 'no-store' so the browser never answers from its own HTTP cache.
-      const live = { cache: 'no-store' } as const;
-      try {
-        const [confRes, blogRes, exhRes, mentorsRes, peopleRes, venuesRes, brochureRes] = await Promise.all([
-          fetch(`${API_BASE}/conferences`, live),
-          fetch(`${API_BASE}/blogs`, live),
-          fetch(`${API_BASE}/exhibitors`, live),
-          fetch(`${API_BASE}/mentors`, live),
-          fetch(`${API_BASE}/people`, live),
-          fetch(`${API_BASE}/venues`, live),
-          fetch(`${API_BASE}/brochure/main`, live).catch(() => null)
-        ]);
-        
-        if (!confRes.ok || !blogRes.ok || !exhRes.ok || !mentorsRes.ok || !peopleRes.ok || !venuesRes.ok) {
-          throw new Error('API fetch failed');
-        }
-
-        const confData = await confRes.json();
-        const blogData = await blogRes.json();
-        const exhData = await exhRes.json();
-        const mentorsData = await mentorsRes.json();
-        const peopleData = await peopleRes.json();
-        const venuesData = await venuesRes.json();
-        const brochureData = brochureRes && brochureRes.ok ? await brochureRes.json() : null;
-
-        if (mounted.current) {
-          hasData.current = true;
-          setError(false);
-          setConferences(confData);
-          setBlogs(blogData);
-          setExhibitors(exhData);
-          setMentors(mentorsData);
-          setPeople(peopleData);
-          setVenues(venuesData);
-          setMainBrochure(brochureData);
-          setLoading(false);
-        }
-      } catch (err) {
-        console.error('Error fetching dynamic data:', err);
-        // A failed background refresh keeps showing the data that is already on screen.
-        if (mounted.current) {
-          if (!hasData.current) setError(true);
-          setLoading(false);
-        }
-      } finally {
-        loadInFlight.current = false;
-      }
-    };
-    refreshRef.current = fetchData;
-
-    // Keep the data fresh: when the visitor comes back to the tab, restores the page from the
-    // browser's back/forward cache, regains their connection, and every few minutes.
-    const onVisible = () => { if (document.visibilityState === 'visible') fetchData(); };
-    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) fetchData(true); };
-    const onOnline = () => { fetchData(true); };
+    // Keep what is on screen fresh: when the visitor comes back to the tab, restores the page from
+    // the browser's back/forward cache, regains their connection, and every few minutes.
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) refresh(true); };
+    const onOnline = () => { refresh(true); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     window.addEventListener('pageshow', onPageShow);
     window.addEventListener('online', onOnline);
     const timer = window.setInterval(onVisible, DATA_REFRESH_INTERVAL_MS);
-
-    fetchData(true);
     return () => {
       mounted.current = false;
       document.removeEventListener('visibilitychange', onVisible);
@@ -676,6 +707,7 @@ function APIProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
     };
   }, []);
+        
 
   const eventsList = useMemo(() => {
     const normalizedConfs: EventItem[] = conferences.map((c: any) => ({
@@ -725,7 +757,7 @@ function APIProvider({ children }: { children: ReactNode }) {
   }, [blogs]);
 
   return (
-    <APIContext.Provider value={{ conferences, blogs, events: eventsList, insightsList, mediaPartners, collaborators, exhibitors, mentors, people, venues, mainBrochure, loading, error, refresh }}>
+    <APIContext.Provider value={{ conferences, blogs, events: eventsList, insightsList, mediaPartners, collaborators, exhibitors, mentors, people, venues, mainBrochure, loading, error, refresh, need }}>
       {children}
     </APIContext.Provider>
   );
@@ -1050,9 +1082,6 @@ function Footer() {
               alt="Stream Conferences"
             />
           </div>
-          <p className="mt-3 max-w-xs text-sm font-bold leading-6 text-white">
-            Connecting minds, advancing science.
-          </p>
 
           {/* Integrated Social Icons */}
           <div className="mt-6">
@@ -1392,14 +1421,14 @@ function TestimonialCarousel() {
           From the participant community
         </p>
         <h2 className="mt-2.5 max-w-md text-left text-base sm:text-lg md:text-xl font-bold leading-snug text-[hsl(var(--foreground))]">
-          A room people remember.
+          A room people remember
         </h2>
         <p className="mt-3 max-w-md text-base leading-7 text-[hsl(var(--muted-foreground))]">
           The conference experience is designed to stay useful long after the final session.
         </p>
       </div>
       <div className="card-lift relative rounded-[22px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-7 md:p-10">
-        <span className="display text-6xl leading-none text-[hsl(var(--secondary))]">“</span>
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-[hsl(var(--secondary)/.12)] text-[hsl(var(--secondary))]" aria-hidden="true"><MessagesSquare size={22} /></span>
         <blockquote className="display mt-3 max-w-3xl text-2xl font-semibold leading-tight tracking-[-.03em] md:text-4xl text-[hsl(var(--foreground))]">“{testimonial.quote}”</blockquote>
         <div className="mt-8 flex flex-col gap-5 border-t border-[hsl(var(--border))] pt-5 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="font-bold text-[hsl(var(--foreground))]">{testimonial.name}</p><p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">{testimonial.role}</p><p className="mt-1 label text-[9px] text-[hsl(var(--secondary))]">{testimonial.location}</p></div>
@@ -1524,7 +1553,7 @@ function GallerySlider() {
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end mb-8">
           <SectionTitle 
             eyebrow="Inside the exchange" 
-            title="Ideas are better in the room." 
+            title="Ideas are better in the room" 
             body="A visual pulse of Stream Conferences: peer exchanges, technical questions, and strategic networking."
           />
           <Link href="/gallery" className="btn-main btn-quiet shrink-0" data-testid="link-slider-gallery">
@@ -1575,6 +1604,7 @@ const heroImages = [
 
 function Home() {
   const { conferences, insightsList, mentors, events: eventsList } = useContext(APIContext);
+  useResources('conferences', 'blogs', 'mentors');
   const [email, setEmail] = useState('');
   const [joined, setJoined] = useState(false);
   const [heroImgIndex, setHeroImgIndex] = useState(0);
@@ -1695,7 +1725,7 @@ function Home() {
         <div className="relative z-20 w-full lg:w-[58%] lg:min-h-screen px-4 sm:px-10 lg:px-16 pt-24 sm:pt-30 lg:pt-36 pb-12 sm:pb-16 lg:pb-24 flex flex-col justify-between">
           <div className="my-auto max-w-2xl w-full">
             {/* Main Headline */}
-            <h1 className="font-['Space_Grotesk'] text-2xl sm:text-4xl md:text-5xl lg:text-[48px] xl:text-[56px] font-black uppercase leading-[1.1] tracking-tight text-white">
+            <h1 className=" text-2xl sm:text-4xl md:text-5xl lg:text-[48px] xl:text-[56px] font-black uppercase leading-[1.1] tracking-tight text-white">
               <span className="block break-words sm:whitespace-nowrap">CONNECTING MINDS,</span>
               <span className="block break-words sm:whitespace-nowrap text-[hsl(var(--accent))]">ADVANCING SCIENCE.</span>
             </h1>
@@ -1728,7 +1758,7 @@ function Home() {
             {/* Quick Stats Counter Grid (Positioned on top of carousel in mobile view) */}
             <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-white/20 grid grid-cols-3 gap-2 sm:gap-6 max-w-2xl">
               <div>
-                <p className="font-['Space_Grotesk'] text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-none tracking-tight">
+                <p className=" text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-none tracking-tight">
                   {conferences.length > 0 ? `${conferences.length}+` : '20+'}
                 </p>
                 <p className="font-mono text-[9.5px] sm:text-xs font-bold uppercase tracking-wider text-white/90 mt-1.5 sm:mt-2">
@@ -1736,7 +1766,7 @@ function Home() {
                 </p>
               </div>
               <div>
-                <p className="font-['Space_Grotesk'] text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-none tracking-tight">
+                <p className=" text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-none tracking-tight">
                   {mentors.length > 0 ? `${mentors.length}+` : '30+'}
                 </p>
                 <p className="font-mono text-[9.5px] sm:text-xs font-bold uppercase tracking-wider text-white/90 mt-1.5 sm:mt-2">
@@ -1744,7 +1774,7 @@ function Home() {
                 </p>
               </div>
               <div>
-                <p className="font-['Space_Grotesk'] text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-none tracking-tight">
+                <p className=" text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-none tracking-tight">
                   {insightsList.length > 0 ? `${insightsList.length}+` : '15+'}
                 </p>
                 <p className="font-mono text-[9.5px] sm:text-xs font-bold uppercase tracking-wider text-white/90 mt-1.5 sm:mt-2">
@@ -1850,19 +1880,19 @@ function Home() {
                   <div className="relative aspect-[3/2] w-full bg-white dark:bg-slate-900/60 border-b border-[hsl(var(--border))] overflow-hidden flex items-center justify-center">
                     {item.subjectImageUrl ? (
                       <img 
-                        src={mediaUrl(item.subjectImageUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(item.subjectImageUrl)} 
                         alt={`${item.title} subject`} 
                         className="h-full w-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out" 
                       />
                     ) : item.logoUrl ? (
                       <img 
-                        src={mediaUrl(item.logoUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(item.logoUrl)} 
                         alt={`${item.title} logo`} 
                         className="h-full w-full object-contain p-2.5 group-hover:scale-108 transition-transform duration-500 ease-out" 
                       />
                     ) : item.bannerUrl ? (
                       <img 
-                        src={mediaUrl(item.bannerUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(item.bannerUrl)} 
                         alt={`${item.title} banner`} 
                         className="h-full w-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out" 
                       />
@@ -1918,7 +1948,7 @@ function Home() {
         <section className="pt-10 pb-10">
           <div className="container-wide grid gap-10 md:grid-cols-[.7fr_1.3fr] md:items-center">
             <div>
-              <SectionTitle eyebrow="From the Stream Conferences blog" title="Notes for the in-between." />
+              <SectionTitle eyebrow="From the Stream Conferences blog" title="Notes for the in-between" />
               <Link href="/blog" className="btn-main btn-quiet mt-8" data-testid="link-home-insights">
                 Read blogs <ArrowRight size={16} />
               </Link>
@@ -1929,7 +1959,7 @@ function Home() {
                   <div className="p-6 flex-1">
                     <div className="aspect-[3/2] w-full rounded-xl overflow-hidden mb-4 bg-[hsl(var(--muted)/.25)] flex items-center justify-center relative">
                       {insight.bannerUrl ? (
-                        <img src={mediaUrl(insight.bannerUrl)} alt={insight.title} className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+                        <img loading="lazy" decoding="async" src={mediaUrl(insight.bannerUrl)} alt={insight.title} className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
                       ) : (
                         <div className="absolute inset-0 bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--secondary))] opacity-90 flex items-center justify-center">
                           <BookOpen className="text-[hsl(var(--primary-foreground))] opacity-65" size={32} />
@@ -1984,7 +2014,7 @@ function SpeakerCard({ person, index }: { person: any; index: number }) {
       <div>
         <div className="flex justify-center pt-8 pb-2">
           {person.avatar ? (
-            <img src={mediaUrl(person.avatar)} alt={displayName} className="h-32 w-32 rounded-full object-cover border border-[hsl(var(--border))] bg-[hsl(var(--muted)/.4)]" />
+            <img loading="lazy" decoding="async" src={mediaUrl(person.avatar)} alt={displayName} className="h-32 w-32 rounded-full object-cover border border-[hsl(var(--border))] bg-[hsl(var(--muted)/.4)]" />
           ) : (
             <div className="h-32 w-32 rounded-full bg-[hsl(var(--muted)/.4)] flex items-center justify-center text-[hsl(var(--muted-foreground))]"><Users size={44} /></div>
           )}
@@ -2006,6 +2036,7 @@ function SpeakerCard({ person, index }: { person: any; index: number }) {
 
 function SpeakersPage() {
   const { people } = useContext(APIContext);
+  useResources('people');
   const organizers = people.filter((p: any) => p.role === 'admin');
   const speakers = people.filter((p: any) => p.role === 'mentor');
 
@@ -2014,14 +2045,14 @@ function SpeakersPage() {
       <PageHero 
         bgImage="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=1200&q=80" 
         eyebrow="The human network" 
-        title="People who make the questions sharper." 
+        title="People who make the questions sharper" 
         body="Meet the world-class organizing committee and invited faculty shaping the scientific agenda for ICMLHS 2027." 
       />
       <main className="pt-6 pb-16">
         <div className="container-wide">
           <SectionTitle 
             eyebrow="Organizing committee" 
-            title="The people behind the platform." 
+            title="The people behind the platform" 
             body="A working committee that protects rigor while making the room generous to new ideas." 
           />
           <div className="mt-10 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -2036,7 +2067,7 @@ function SpeakersPage() {
           <div className="my-24 pt-16">
             <SectionTitle 
               eyebrow="Keynote & invited speakers" 
-              title="Voices worth making time for." 
+              title="Voices worth making time for" 
               body="Each session is designed to reward attention with a useful next move." 
             />
             <div className="mt-10 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -2075,7 +2106,7 @@ function AboutPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1455849318743-b2233052fcff?auto=format&fit=crop&w=1200&q=80"
         eyebrow="About STREAM Conferences"
-        title="A platform built to close the gap between discovery and delivery."
+        title="A platform built to close the gap between discovery and delivery"
         body="Uniting Academia, Industry, and Clinical Excellence on One Global Stage"
       />
       <main>
@@ -2117,13 +2148,13 @@ function AboutPage() {
         {/* 2. Vision Section (Full Width) */}
         <section className="pt-6 pb-6">
           <div className="container-wide w-full">
-            <SectionTitle eyebrow="Vision" title="Connecting minds and transforming global discovery." />
+            <SectionTitle eyebrow="Vision" title="Connecting minds and transforming global discovery" />
             <div className="mt-8 grid gap-4 grid-cols-1 md:grid-cols-2 w-full max-w-none">
               {visionPoints.map((point, i) => (
                 <Reveal key={i} direction={i % 2 === 0 ? 'left' : 'right'} delay={Math.floor(i / 2) * 120} className="h-full">
                   <div className="card-lift group cursor-pointer flex items-start gap-4 p-6 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-xs h-full">
                     <span className="flex items-center justify-center shrink-0 w-8 h-8 rounded-full bg-[hsl(var(--primary)/.1)] text-[hsl(var(--primary))] font-mono font-bold text-sm group-hover:bg-[hsl(var(--secondary))] group-hover:text-white transition-colors">
-                      0{i + 1}
+                      <Target size={16} />
                     </span>
                     <p className="text-base sm:text-lg leading-7 text-[hsl(var(--foreground))] font-medium">
                       {point}
@@ -2138,7 +2169,7 @@ function AboutPage() {
         {/* 3. Mission Section (Full Width) */}
         <section className="pt-6 pb-6">
           <div className="container-wide w-full">
-            <SectionTitle eyebrow="Mission" title="Move knowledge into the world." />
+            <SectionTitle eyebrow="Mission" title="Move knowledge into the world" />
             <div className="mt-8 grid gap-4 grid-cols-1 md:grid-cols-2 w-full max-w-none">
               {[
                 'Accelerate technology transfer from university-led research into commercial pipelines and clinical application.',
@@ -2149,7 +2180,7 @@ function AboutPage() {
                 <Reveal key={i} direction={i % 2 === 0 ? 'left' : 'right'} delay={Math.floor(i / 2) * 120} className="h-full">
                   <div className="card-lift group cursor-pointer flex items-start gap-4 p-6 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-xs h-full">
                     <span className="flex items-center justify-center shrink-0 w-8 h-8 rounded-full bg-[hsl(var(--primary)/.1)] text-[hsl(var(--primary))] font-mono font-bold text-sm group-hover:bg-[hsl(var(--secondary))] group-hover:text-white transition-colors">
-                      0{i + 1}
+                      <Rocket size={16} />
                     </span>
                     <p className="text-base sm:text-lg leading-7 text-[hsl(var(--foreground))] font-medium">
                       {item}
@@ -2164,13 +2195,13 @@ function AboutPage() {
         {/* 4. What Guides The Work (Full Width) */}
         <section className="pt-6 pb-6">
           <div className="container-wide w-full">
-            <SectionTitle eyebrow="What guides the work" title="Four values behind every stage, review, and connection." />
+            <SectionTitle eyebrow="What guides the work" title="Four values behind every stage, review, and connection" />
             <div className="mt-6 grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 w-full max-w-none">
               {values.map(([title, body], i) => (
                 <Reveal key={title} direction="up" delay={i * 100} className="h-full">
                   <div className="card-lift flex flex-col justify-between rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 shadow-sm h-full">
                     <div>
-                      <span className="font-mono text-[hsl(var(--secondary))] font-bold text-sm tracking-wider">0{i + 1}</span>
+                      {(() => { const ValueIcon = [ShieldCheck, Lightbulb, Layers, Globe][i % 4]; return <span className="grid h-11 w-11 place-items-center rounded-xl bg-[hsl(var(--secondary)/.12)] text-[hsl(var(--secondary))]"><ValueIcon size={22} /></span>; })()}
                       <h3 className="display mt-4 text-lg sm:text-xl font-bold text-[hsl(var(--foreground))] leading-snug">{title}</h3>
                       <p className="mt-3 text-base sm:text-lg leading-7 text-[hsl(var(--muted-foreground))] font-medium">{body}</p>
                     </div>
@@ -2184,7 +2215,7 @@ function AboutPage() {
         {/* 5. Who We Gather (Full Width - 2 columns per row) */}
         <section className="pt-6 pb-6">
           <div className="container-wide w-full">
-            <SectionTitle eyebrow="Who we gather" title="A premier delegation of decision-makers and innovators." />
+            <SectionTitle eyebrow="Who we gather" title="A premier delegation of decision-makers and innovators" />
             <div className="mt-6 grid gap-6 grid-cols-1 md:grid-cols-2 w-full max-w-none">
               {['Clinical & Academic Leaders', 'Industry Innovators', 'Research & Advisory Authorities', 'Next-Gen Researchers'].map((item, i) => (
                 <Reveal key={item} direction={i % 2 === 0 ? 'left' : 'right'} delay={Math.floor(i / 2) * 120} className="h-full">
@@ -2309,7 +2340,7 @@ function WhyUsPage() {
             <span className="text-xs font-black uppercase tracking-widest text-[hsl(var(--secondary))] bg-[hsl(var(--secondary)/.1)] px-3 py-1 rounded-full border border-[hsl(var(--secondary)/.2)]">
               Why Stream Conferences
             </span>
-            <h1 className="mt-3 text-2xl sm:text-4xl md:text-5xl font-black font-['Space_Grotesk'] text-[hsl(var(--foreground))] tracking-tight">
+            <h1 className="mt-3 text-2xl sm:text-4xl md:text-5xl font-black  text-[hsl(var(--foreground))] tracking-tight">
               Why Choose Stream Conferences?
             </h1>
           </div>
@@ -2327,9 +2358,6 @@ function WhyUsPage() {
                         <div className="w-11 h-11 rounded-2xl bg-[hsl(var(--secondary)/.12)] border border-[hsl(var(--secondary)/.2)] text-[hsl(var(--secondary))] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 group-hover:bg-[hsl(var(--secondary))] group-hover:text-white transition-all">
                           <Icon size={20} />
                         </div>
-                        <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-full bg-[hsl(var(--muted))] text-[hsl(var(--secondary))] tracking-wider">
-                          {item.number}
-                        </span>
                       </div>
 
                       <div className="flex-1 space-y-1.5 min-w-0">
@@ -2353,14 +2381,14 @@ function WhyUsPage() {
                   <Reveal key={pillar.letter} direction="up" delay={idx * 60} className="h-full">
                     <div className="group relative rounded-2xl overflow-hidden border border-[hsl(var(--border))] bg-slate-950 shadow-md hover:shadow-xl transition-all duration-300 h-full min-h-[160px] sm:min-h-[180px] lg:min-h-0">
                       <img
-                        src={pillar.image}
+                        decoding="async" src={pillar.image}
                         alt={`${pillar.letter} - ${pillar.title}`}
                         className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
                         loading="lazy"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none group-hover:opacity-85 transition-opacity" />
                       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                        <span className="font-['Space_Grotesk'] text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-md">
+                        <span className=" text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-md">
                           {pillar.title}
                         </span>
                         <span className={`w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center backdrop-blur-md border shadow-sm ${pillar.badge}`}>
@@ -2378,10 +2406,10 @@ function WhyUsPage() {
           <div className="rounded-3xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--secondary))] p-6 sm:p-10 md:p-12 text-white text-center shadow-xl relative overflow-hidden">
             <div className="relative z-10 w-full max-w-6xl mx-auto space-y-4">
               <p className="text-xs font-extrabold tracking-widest uppercase text-white/80">Stream Conferences Mission</p>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black font-['Space_Grotesk'] leading-tight tracking-tight lg:whitespace-nowrap">
-                Discover. Connect. Collaborate. Create Impact.
+              <h2 className="w-full text-center text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black leading-tight tracking-tight lg:whitespace-nowrap" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
+                Discover. Connect. Collaborate. Create Impact
               </h2>
-              <p className="text-sm sm:text-base md:text-lg text-white/90 max-w-4xl mx-auto font-medium leading-relaxed">
+              <p className="w-full text-center text-base sm:text-lg md:text-xl lg:text-2xl text-white/90 max-w-4xl mx-auto font-medium leading-relaxed" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
                 Join researchers, scholars, and industry innovators at upcoming international summits worldwide.
               </p>
               <div className="pt-3 sm:pt-4 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -2445,7 +2473,7 @@ function GalleryPage() {
       <PageHero
         variant="wave"
         eyebrow="The conference in motion"
-        title="A room built for exchange."
+        title="A room built for exchange"
         body="A visual archive of the people, moments, and working sessions that make Stream Conferences more than a program."
       />
       <main className="pt-6 pb-16">
@@ -2473,7 +2501,7 @@ function GalleryPage() {
                 >
                   <div className="absolute inset-0 bg-[hsl(var(--primary)/.2)] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div className="relative flex h-full flex-col justify-end p-6">
-                    <span className="label text-[hsl(var(--accent))] text-[9px] mb-2">0{i + 1}</span>
+                    <Camera size={16} className="mb-2 text-[hsl(var(--accent))]" />
                     <h2 className="display text-2xl font-bold leading-tight text-white drop-shadow-sm">{item.title}</h2>
                     {item.description && (
                       <p className="mt-2 text-xs text-slate-200 max-w-xs drop-shadow-xs">{item.description}</p>
@@ -2494,7 +2522,7 @@ function GalleryPage() {
           onClick={() => setSelected(null)}
         >
           <div
-            className="relative max-w-4xl w-full overflow-hidden rounded-2xl bg-[hsl(var(--card))] shadow-2xl"
+            className="relative max-w-6xl w-full overflow-hidden rounded-2xl bg-[hsl(var(--card))] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -2504,10 +2532,10 @@ function GalleryPage() {
             >
               <X size={18} />
             </button>
-            <img src={selectedItem.image} alt={selectedItem.title} className="w-full max-h-[70vh] object-cover" />
+            <div className="flex w-full items-center justify-center bg-black"><img src={selectedItem.image} alt={selectedItem.title} className="block h-auto max-h-[80vh] w-auto max-w-full object-contain" /></div>
             <div className="bg-[hsl(var(--card))] p-6 border-t border-[hsl(var(--border))]">
               <span className="label text-[hsl(var(--accent))]">
-                0{selected! + 1} · {selectedItem.title}
+                {selectedItem.title}
               </span>
               {selectedItem.description && (
                 <p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">{selectedItem.description}</p>
@@ -2603,7 +2631,7 @@ function ProgramPage() {
     <Layout>
       <PageHero 
         eyebrow="Program architecture" 
-        title="A clear route through complex work." 
+        title="A clear route through complex work" 
         body="The full program is organized around translation: what we know, what we can test, and what we can build together." 
       />
       <main className="pt-6 pb-16">
@@ -2613,16 +2641,16 @@ function ProgramPage() {
               ['01', 'Orient', 'Keynotes and plenaries set the questions, contexts, and stakes for the day.'], 
               ['02', 'Interrogate', 'Technical sessions and symposia test evidence in public, with room for disagreement.'], 
               ['03', 'Connect', 'Roundtables and networking forums create the next collaboration beyond the stage.']
-            ].map(([n, title, body]) => (
+            ].map(([n, title, body], idx) => (
               <div key={n} className="rounded-2xl bg-[hsl(var(--primary))] p-7 text-[hsl(var(--primary-foreground))] shadow-md">
-                <span className="label text-[hsl(var(--accent))]">{n}</span>
+                {(() => { const StepIcon = [Compass, Search, Handshake][idx % 3]; return <StepIcon size={26} className="text-[hsl(var(--accent))]" />; })()}
                 <h2 className="display mt-12 text-3xl font-bold">{title}</h2>
                 <p className="mt-4 text-sm leading-7 text-[hsl(var(--primary-foreground)/.68)]">{body}</p>
               </div>
             ))}
           </div>
           <div className="mt-24">
-            <SectionTitle eyebrow="At a glance" title="Sessions that respect your attention." />
+            <SectionTitle eyebrow="At a glance" title="Sessions that respect your attention" />
             <div className="mt-10 grid gap-3 max-w-3xl">
               {[
                 'Opening Keynote · The Velocity of Translation', 
@@ -2632,7 +2660,7 @@ function ProgramPage() {
                 'Future Systems · Closing Plenary'
               ].map((item, i) => (
                 <div key={item} className="flex items-center gap-4 border-b border-[hsl(var(--border))] py-5">
-                  <span className="mono text-xs text-[hsl(var(--accent))] font-bold">0{i + 1}</span>
+                  <CheckCircle2 size={18} className="shrink-0 text-[hsl(var(--accent))]" />
                   <p className="font-bold text-[hsl(var(--foreground))]">{item}</p>
                 </div>
               ))}
@@ -2647,6 +2675,7 @@ function ProgramPage() {
 function BrochurePage() {
   const { toast } = useToast();
   const { mainBrochure } = useContext(APIContext);
+  useResources('mainBrochure');
 
   const handleDownload = () => {
     if (mainBrochure?.fileUrl) {
@@ -2666,7 +2695,7 @@ function BrochurePage() {
 
   return (
     <Layout>
-      <PageHero bgImage="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80" eyebrow="Company Brochure" title="Take the summit with you." body="A concise field guide to Stream Conferences: tracks, program architecture, venue notes, and the details that help you make the most of our events." />
+      <PageHero bgImage="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80" eyebrow="Company Brochure" title="Take the summit with you" body="A concise field guide to Stream Conferences: tracks, program architecture, venue notes, and the details that help you make the most of our events." />
       <main className="pt-6 pb-16">
         <div className="container-wide grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
           <div className="card-lift relative mx-auto aspect-[.72] w-full max-w-[360px] overflow-hidden rounded-2xl bg-[hsl(var(--primary))] p-8 text-white shadow-2xl shadow-[hsl(var(--primary)/.2)] cursor-pointer flex flex-col justify-between">
@@ -2712,7 +2741,8 @@ function BrochurePage() {
 
 function VenuesPage() {
   const { venues } = useContext(APIContext);
-  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1501979392350-f8c5b058a5c6?auto=format&fit=crop&w=1200&q=80" eyebrow="Our spaces" title="Venues for the conversation." body="Explore the venues available for our conferences." /><main className="pt-6 pb-16"><div className="container-wide"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{venues.length > 0 ? venues.map((venue) => <div key={venue._id} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6"><div className="flex items-center gap-3"><MapPin size={20} className="text-[hsl(var(--secondary))]" /><h3 className="display text-xl font-bold">{venue.name}</h3></div>{venue.address && <p className="mt-3 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{venue.address}</p>}{venue.locationUrl && <a href={venue.locationUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[hsl(var(--secondary))] hover:text-[hsl(var(--accent))] transition">View location <ExternalLink size={14} /></a>}</div>) : <div className="col-span-full py-16 text-center text-[hsl(var(--muted-foreground))]"><p>No venues have been added yet.</p></div>}</div></div></main></Layout>;
+  useResources('venues');
+  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1501979392350-f8c5b058a5c6?auto=format&fit=crop&w=1200&q=80" eyebrow="Our spaces" title="Venues for the conversation" body="Explore the venues available for our conferences." /><main className="pt-6 pb-16"><div className="container-wide"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{venues.length > 0 ? venues.map((venue) => <div key={venue._id} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6"><div className="flex items-center gap-3"><MapPin size={20} className="text-[hsl(var(--secondary))]" /><h3 className="display text-xl font-bold">{venue.name}</h3></div>{venue.address && <p className="mt-3 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{venue.address}</p>}{venue.locationUrl && <a href={venue.locationUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[hsl(var(--secondary))] hover:text-[hsl(var(--accent))] transition">View location <ExternalLink size={14} /></a>}</div>) : <div className="col-span-full py-16 text-center text-[hsl(var(--muted-foreground))]"><p>No venues have been added yet.</p></div>}</div></div></main></Layout>;
 }
 
 function SponsorsPage() {
@@ -2766,7 +2796,7 @@ function SponsorsPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80"
         eyebrow="Build the room with us"
-        title="Put your work in the conversation."
+        title="Put your work in the conversation"
         body="Sponsorship and exhibition at STREAM Conferences places your organization alongside the researchers and practitioners shaping what comes next."
       />
       <main>
@@ -2775,7 +2805,7 @@ function SponsorsPage() {
           <div className="container-wide">
             <SectionTitle
               eyebrow="Our Partners"
-              title="Sponsors across all events."
+              title="Sponsors across all events"
               body="Recognizing the organizations and industry leaders supporting our conferences."
             />
 
@@ -2803,15 +2833,15 @@ function SponsorsPage() {
                     <div key={`${sponsor.sponsorId}-${idx}`} className="group flex flex-col items-center text-center">
                       <div className="card-glow relative w-full aspect-[3/2] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-center overflow-hidden">
                         {logoUrl ? (
-                          <img src={logoUrl} alt={displayName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                          <img loading="lazy" decoding="async" src={logoUrl} alt={displayName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                         ) : (
                           <div className="w-full h-full bg-[hsl(var(--primary)/0.08)] text-[hsl(var(--primary))] flex items-center justify-center font-bold text-base gap-2 p-2">
                             <Award size={24} />
-                            <span className="font-['Space_Grotesk'] line-clamp-1">{displayName}</span>
+                            <span className=" line-clamp-1">{displayName}</span>
                           </div>
                         )}
                       </div>
-                      <h4 className="mt-2.5 text-sm sm:text-base font-extrabold text-[hsl(var(--foreground))] text-center line-clamp-1 group-hover:text-[hsl(var(--primary))] transition-colors font-['Space_Grotesk']">
+                      <h4 className="mt-2.5 text-sm sm:text-base font-extrabold text-[hsl(var(--foreground))] text-center line-clamp-1 group-hover:text-[hsl(var(--primary))] transition-colors ">
                         {displayName}
                       </h4>
                       {eventLabel && (
@@ -2869,6 +2899,7 @@ function RegisterPage() {
   const prices = [['Student', '$245', '$320'], ['Academic', '$395', '$480'], ['Industry Participant', '$520', '$640'], ['Virtual Attendee', '$145', '$190']];
 
   const { conferences } = useContext(APIContext);
+  useResources('conferences');
   
   const fullEvent = useMemo(() => {
     if (!eventInfo) return null;
@@ -3541,7 +3572,7 @@ function RegisterPage() {
           {/* General non-event fallback registration layout */}
           <section className="section-pad">
             <div className="container-wide">
-              <SectionTitle eyebrow="Registration categories" title="A clear route in." />
+              <SectionTitle eyebrow="Registration categories" title="A clear route in" />
               <div className="mt-10 overflow-x-auto rounded-2xl border border-[hsl(var(--border))]">
                 <table className="w-full min-w-[620px] text-left text-sm">
                   <thead className="bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]">
@@ -3587,7 +3618,7 @@ function RegisterPage() {
 
           <section className="section-pad bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]" id="registration-form">
             <div className="container-wide grid gap-12 lg:grid-cols-[.85fr_1.15fr]">
-              <SectionTitle light eyebrow="Registration desk" title="Tell us how you will join." body="Select your registration type and fill in participant information. Upon submission, you will be redirected to our secure payment gateway." />
+              <SectionTitle light eyebrow="Registration desk" title="Tell us how you will join" body="Select your registration type and fill in participant information. Upon submission, you will be redirected to our secure payment gateway." />
               {sent ? (
                 <SuccessState title="Registration & payment complete" body="Your registration and payment have been successfully recorded. A confirmation email with receipt and event details has been sent to the email provided." reset={handleReset} testId="status-register-success" />
               ) : paymentPending ? (
@@ -3660,7 +3691,7 @@ function FAQPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1200&q=80"
         eyebrow="Help desk"
-        title="The questions worth answering early."
+        title="The questions worth answering early"
         body="Find practical guidance on eligibility, submission, review, presentation formats, registration, and joining from abroad."
       />
       <main className="pt-6 pb-16">
@@ -3754,7 +3785,6 @@ function FAQPage() {
               >
                 abstracts@streamconferences.com
               </a>
-              .
             </p>
             <Link href="/contact" className="btn-main btn-quiet mt-6" data-testid="link-faq-contact">
               Contact us <ArrowUpRight size={16} />
@@ -3881,7 +3911,7 @@ function AbstractSubmissionGuidelinesPage() {
           <div className="grid gap-12">
             {/* 1. Submission Categories & Tracks */}
             <section className="border-b border-[hsl(var(--border))] pb-10">
-              <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))] mb-2">01</p>
+              <Layers size={28} className="mb-2 text-[hsl(var(--secondary))]" />
               <h2 className="display mt-2 text-2xl sm:text-3xl font-bold">Submission Categories & Tracks</h2>
               <p className="mt-3 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]">
                 Abstracts are accepted across all major conference tracks:
@@ -3898,7 +3928,7 @@ function AbstractSubmissionGuidelinesPage() {
 
             {/* 2. Presentation Formats */}
             <section className="border-b border-[hsl(var(--border))] pb-10">
-              <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))] mb-2">02</p>
+              <Presentation size={28} className="mb-2 text-[hsl(var(--secondary))]" />
               <h2 className="display mt-2 text-2xl sm:text-3xl font-bold">Presentation Formats</h2>
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 {presentationFormats.map((pf) => (
@@ -3914,7 +3944,7 @@ function AbstractSubmissionGuidelinesPage() {
 
             {/* 3. Abstract Formatting Requirements */}
             <section className="border-b border-[hsl(var(--border))] pb-10">
-              <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))] mb-2">03</p>
+              <FileText size={28} className="mb-2 text-[hsl(var(--secondary))]" />
               <h2 className="display mt-2 text-2xl sm:text-3xl font-bold">Abstract Formatting Requirements</h2>
               <p className="mt-3 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]">
                 All abstracts must be written in clear, concise English and adhere to the following structure:
@@ -3943,7 +3973,7 @@ function AbstractSubmissionGuidelinesPage() {
 
             {/* 4. Submission Terms & Conditions */}
             <section className="border-b border-[hsl(var(--border))] pb-10">
-              <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))] mb-2">04</p>
+              <ShieldCheck size={28} className="mb-2 text-[hsl(var(--secondary))]" />
               <h2 className="display mt-2 text-2xl sm:text-3xl font-bold">Submission Terms & Conditions</h2>
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 {terms.map((t) => (
@@ -3960,13 +3990,13 @@ function AbstractSubmissionGuidelinesPage() {
 
             {/* 5. How to Submit */}
             <section className="pb-4">
-              <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))] mb-2">05</p>
+              <Send size={28} className="mb-2 text-[hsl(var(--secondary))]" />
               <h2 className="display mt-2 text-2xl sm:text-3xl font-bold">How to Submit</h2>
               <div className="mt-6 grid gap-4">
                 {steps.map((step, idx) => (
                   <div key={idx} className="card-lift flex gap-4 items-start rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5 text-base sm:text-lg leading-8">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--secondary))] text-xs font-bold text-white mt-0.5">
-                      {idx + 1}
+                      <Check size={14} />
                     </span>
                     <span className="text-[hsl(var(--foreground))]">{step}</span>
                   </div>
@@ -3979,7 +4009,7 @@ function AbstractSubmissionGuidelinesPage() {
                   For inquiries or technical support regarding abstract submissions, please contact{' '}
                   <a href="mailto:abstracts@streamconferences.com" className="font-bold text-[hsl(var(--secondary))] hover:underline">
                     abstracts@streamconferences.com
-                  </a>.
+                  </a>
                 </p>
               </div>
             </section>
@@ -3992,12 +4022,12 @@ function AbstractSubmissionGuidelinesPage() {
 
 function GuidelinesPage() {
   const sections = [['Presentation day checklist', ['Arrive 30 minutes before your session.', 'Check in at the speaker desk and confirm your file.', 'Keep a backup copy on a USB drive and in cloud storage.', 'Stay for questions and support the presenters after you.']], ['Poster presentation specifications', ['A0 or A1 portrait orientation.', 'Export at print-ready resolution with accessible type sizes.', 'Include title, authors, affiliations, methods, results, and contact.', 'Mounting boards and pins are provided by the secretariat at the venue.']], ['AV & room support', ['HDMI presentation connection and confidence monitor.', 'Session chair, handheld microphone, and venue Wi-Fi.', 'Technical rehearsal windows published in the final program.', 'Tell the speaker desk about accessibility requirements early.']], ['Code of conduct', ['Be generous with questions and precise with critique.', 'Respect consent, privacy, and intellectual property.', 'No harassment, discrimination, or commercial promotion.', 'Raise concerns with the organizing committee promptly.']]];
-  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80" eyebrow="Practical notes" title="Arrive ready to contribute." body="A short field guide for presenters and participants to optimize their conference experience and presentation sessions." /><main className="pt-6 pb-16"><div className="container-wide grid gap-5 md:grid-cols-2">{sections.map(([title, items], i) => <div key={String(title)} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8" data-testid={`card-guideline-${i}`}><span className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))]">0{i + 1}</span><h2 className="display mt-4 text-2xl font-bold">{title}</h2><ul className="mt-6 grid gap-4">{(items as string[]).map((item) => <li key={item} className="flex gap-3 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]"><Check size={18} className="mt-1.5 shrink-0 text-[hsl(var(--secondary))]" />{item}</li>)}</ul></div>)}</div></main></Layout>;
+  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80" eyebrow="Practical notes" title="Arrive ready to contribute" body="A short field guide for presenters and participants to optimize their conference experience and presentation sessions." /><main className="pt-6 pb-16"><div className="container-wide grid gap-5 md:grid-cols-2">{sections.map(([title, items], i) => <div key={String(title)} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8" data-testid={`card-guideline-${i}`}>{(() => { const SectionIcon = [FileText, ShieldCheck, BookOpen, Layers, Globe][i % 5]; return <SectionIcon size={28} className="text-[hsl(var(--secondary))]" />; })()}<h2 className="display mt-4 text-2xl font-bold">{title}</h2><ul className="mt-6 grid gap-4">{(items as string[]).map((item) => <li key={item} className="flex gap-3 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]"><Check size={18} className="mt-1.5 shrink-0 text-[hsl(var(--secondary))]" />{item}</li>)}</ul></div>)}</div></main></Layout>;
 }
 
 function TermsPage() {
   const sections = [['Registration & payment terms', 'Registration rates, inclusions, taxes, and payment processing details are finalized in the official prospectus. A registration is confirmed only after successful payment and written confirmation.'], ['Cancellation & refund policy', 'Cancellation requests must be made in writing. Full refunds (less standard administration fees) are available up to 30 days prior to the conference. Transfers to alternate participants are permitted.'], ['Abstract & publication rights', 'Authors retain ownership of their work while granting the conference a non-exclusive right to display accepted material in conference materials and official digital proceedings. DOI and ISBN assignment are subject to editorial review.'], ['Code of conduct', 'All participants are expected to participate with respect, integrity, and professional care. Harassment, discrimination, intimidation, and unauthorized commercial promotion are not permitted.'], ['Liability', 'Attendees participate at their own risk. The organizers are not responsible for loss, travel disruption, or personal injury beyond the protections required by applicable law.'], ['Force majeure', 'If circumstances beyond reasonable control affect the event, the organizers may reschedule, change format, or cancel the event. Final remedies and notices will be defined in the reviewed policy.']];
-  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=1200&q=80" eyebrow="The fine print" title="Terms & conditions." body="Official terms of attendance, cancellation policies, intellectual property rights, and code of conduct standards for all participants." /><main className="pt-6 pb-16"><div className="container-wide w-full max-w-none"><div className="mb-10 rounded-2xl border border-[hsl(var(--accent)/.5)] bg-[hsl(var(--accent)/.12)] p-6 text-base sm:text-lg leading-8"><ShieldCheck className="mr-2.5 inline text-[hsl(var(--secondary))]" size={20} /> Official participant terms for the 2027 International Conference on Medical, Life & Health Sciences.</div><div className="grid gap-10">{sections.map(([title, text], i) => <section key={title} className="border-b border-[hsl(var(--border))] pb-8"><p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))]">0{i + 1}</p><h2 className="display mt-2 text-2xl font-bold">{title}</h2><p className="mt-4 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))] text-justify">{text}</p></section>)}</div></div></main></Layout>;
+  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=1200&q=80" eyebrow="The fine print" title="Terms & conditions" body="Official terms of attendance, cancellation policies, intellectual property rights, and code of conduct standards for all participants." /><main className="pt-6 pb-16"><div className="container-wide w-full max-w-none"><div className="mb-10 rounded-2xl border border-[hsl(var(--accent)/.5)] bg-[hsl(var(--accent)/.12)] p-6 text-base sm:text-lg leading-8"><ShieldCheck className="mr-2.5 inline text-[hsl(var(--secondary))]" size={20} /> Official participant terms for the 2027 International Conference on Medical, Life & Health Sciences.</div><div className="grid gap-10">{sections.map(([title, text], i) => <section key={title} className="border-b border-[hsl(var(--border))] pb-8">{(() => { const SectionIcon = [FileText, ShieldCheck, BookOpen, Layers, Globe][i % 5]; return <SectionIcon size={28} className="text-[hsl(var(--secondary))]" />; })()}<h2 className="display mt-2 text-2xl font-bold">{title}</h2><p className="mt-4 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))] text-justify">{text}</p></section>)}</div></div></main></Layout>;
 }
 
 function ContactPage() {
@@ -4249,6 +4279,7 @@ function ContactPage() {
 function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
   const { slug = '' } = useParams<{ slug: string }>();
   const { conferences } = useContext(APIContext);
+  useResources('conferences');
   const pool = conferences;
   const item = pool.find((e: any) => e.slug === slug || e._id === slug || e.eventId?.toLowerCase() === slug.toLowerCase());
   const [copied, setCopied] = useState(false);
@@ -4258,7 +4289,7 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
       <Layout>
         <main className="section-pad">
           <div className="container-wide">
-            <SectionTitle eyebrow="Not found" title="This event could not be found." body="It may have been removed or the link is incorrect." />
+            <SectionTitle eyebrow="Not found" title="This event could not be found" body="It may have been removed or the link is incorrect." />
             <Link href="/" className="btn-main btn-quiet mt-6">← Back home</Link>
           </div>
         </main>
@@ -4325,13 +4356,13 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
           <div className="space-y-12">
             {item.description && (
               <div>
-                <SectionTitle eyebrow="About" title="The session." />
+                <SectionTitle eyebrow="About" title="The session" />
                 <p className="mt-4 text-sm leading-7 text-[hsl(var(--muted-foreground))] whitespace-pre-wrap">{item.description}</p>
               </div>
             )}
             
             <div>
-              <SectionTitle eyebrow="Registration" title="Participation Fees." />
+              <SectionTitle eyebrow="Registration" title="Participation Fees" />
               <div className="mt-6 w-full space-y-6">
                 {(() => {
                   const feeGrouped = new Map<string, any[]>();
@@ -4343,7 +4374,7 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
                   return Array.from(feeGrouped.entries()).map(([type, items]) => (
                     <div key={type} className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] overflow-hidden shadow-sm">
                       <div className="px-6 py-3.5 bg-[#f0f4f9] dark:bg-slate-900/60 border-b border-[hsl(var(--border))]">
-                        <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[hsl(var(--foreground))] uppercase tracking-wider">{type}</h4>
+                        <h4 className=" font-bold text-sm text-[hsl(var(--foreground))] uppercase tracking-wider">{type}</h4>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm border-collapse">
@@ -4375,12 +4406,12 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
 
             {(Array.isArray(item.tracks) && item.tracks.length > 0) && (
               <div>
-                <SectionTitle eyebrow="Scientific tracks" title="Explore the tracks." body="Follow the thematic areas covered by this event." />
+                <SectionTitle eyebrow="Scientific tracks" title="Explore the tracks" body="Follow the thematic areas covered by this event." />
                 <div className="mt-6 grid gap-4">
                   {item.tracks.map((track: any, i: number) => (
                     <div key={i} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6">
                       <div className="flex items-start gap-4">
-                        {track.image && <img src={mediaUrl(track.image)} alt={track.title} className="h-16 w-16 rounded-xl object-cover shrink-0 border border-[hsl(var(--border))]" />}
+                        {track.image && <img loading="lazy" decoding="async" src={mediaUrl(track.image)} alt={track.title} className="h-16 w-16 rounded-xl object-cover shrink-0 border border-[hsl(var(--border))]" />}
                         <div className="flex-1">
                           <h3 className="display text-xl font-bold">{track.title}</h3>
                           {track.description && <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{track.description}</p>}
@@ -4499,13 +4530,14 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
 
 function BlogPage() {
   const { insightsList } = useContext(APIContext);
+  useResources('blogs');
 
   return (
     <Layout>
       <PageHero 
         bgImage="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80" 
         eyebrow="The editorial desk" 
-        title="Notes for the curious." 
+        title="Notes for the curious" 
         body="Field notes, proceedings, and useful context from the conversations we host." 
       />
       <main className="pt-6 pb-16">
@@ -4517,7 +4549,7 @@ function BlogPage() {
                   <div className="aspect-[3/2] w-full rounded-xl overflow-hidden mb-5 bg-[hsl(var(--muted)/.25)] flex items-center justify-center relative">
                     {insight.bannerUrl ? (
                       <img 
-                        src={mediaUrl(insight.bannerUrl)} 
+                        loading="lazy" decoding="async" src={mediaUrl(insight.bannerUrl)} 
                         alt={insight.title} 
                         className="h-full w-full object-cover" 
                         onError={(e) => {
@@ -4555,6 +4587,7 @@ function BlogPage() {
 function BlogDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const { insightsList } = useContext(APIContext);
+  useResources('blogs');
   const insight = insightsList.find((i: any) => String(i.id) === String(slug));
 
   if (!insight) {
@@ -4562,7 +4595,7 @@ function BlogDetailPage() {
       <Layout>
         <main className="section-pad">
           <div className="container-wide max-w-xl text-center">
-            <SectionTitle eyebrow="Not found" title="This field note could not be found." />
+            <SectionTitle eyebrow="Not found" title="This field note could not be found" />
             <Link href="/blog" className="btn-main btn-quiet mt-8 group inline-flex items-center gap-2">
               <ChevronLeft size={16} className="transition-transform group-hover:-translate-x-1" /> Back to blog
             </Link>
@@ -4652,7 +4685,7 @@ function ConferencesPage() {
       <PageHero 
         bgImage="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80" 
         eyebrow="The conference calendar" 
-        title="Meetings with a point of view." 
+        title="Meetings with a point of view" 
         body="Find your next place to present, listen, challenge, and leave with better work." 
       />
       <main className="pt-6 pb-16">
@@ -4666,12 +4699,14 @@ function ConferencesPage() {
 
 function ExhibitorsPage() {
   const { exhibitors } = useContext(APIContext);
-  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80" eyebrow="On the floor" title="Exhibitors." body="Organizations showcasing the tools, services, and ideas shaping their fields." /><main className="pt-6 pb-16"><div className="container-wide"><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{exhibitors.length > 0 ? exhibitors.map((exhibitor) => <div key={exhibitor._id} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 flex items-start gap-4">{exhibitor.logo ? <img src={mediaUrl(exhibitor.logo)} alt={exhibitor.name} className="h-14 w-14 rounded-xl object-contain border border-[hsl(var(--border))] bg-[hsl(var(--muted)/.4)] shrink-0" /> : <div className="h-14 w-14 rounded-xl bg-[hsl(var(--muted)/.4)] flex items-center justify-center text-[hsl(var(--muted-foreground))] shrink-0"><Store size={20} /></div>}<div className="min-w-0"><h3 className="display text-lg sm:text-xl font-bold text-[hsl(var(--foreground))]">{exhibitor.name}</h3>{exhibitor.description && <p className="mt-2 text-base leading-7 text-[hsl(var(--muted-foreground))]">{exhibitor.description}</p>}</div></div>) : <div className="col-span-full py-16 text-center text-[hsl(var(--muted-foreground))]"><p className="text-base sm:text-lg">No exhibitors have been added yet.</p></div>}</div></div></main></Layout>;
+  useResources('exhibitors');
+  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80" eyebrow="On the floor" title="Exhibitors" body="Organizations showcasing the tools, services, and ideas shaping their fields." /><main className="pt-6 pb-16"><div className="container-wide"><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{exhibitors.length > 0 ? exhibitors.map((exhibitor) => <div key={exhibitor._id} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 flex items-start gap-4">{exhibitor.logo ? <img loading="lazy" decoding="async" src={mediaUrl(exhibitor.logo)} alt={exhibitor.name} className="h-14 w-14 rounded-xl object-contain border border-[hsl(var(--border))] bg-[hsl(var(--muted)/.4)] shrink-0" /> : <div className="h-14 w-14 rounded-xl bg-[hsl(var(--muted)/.4)] flex items-center justify-center text-[hsl(var(--muted-foreground))] shrink-0"><Store size={20} /></div>}<div className="min-w-0"><h3 className="display text-lg sm:text-xl font-bold text-[hsl(var(--foreground))]">{exhibitor.name}</h3>{exhibitor.description && <p className="mt-2 text-base leading-7 text-[hsl(var(--muted-foreground))]">{exhibitor.description}</p>}</div></div>) : <div className="col-span-full py-16 text-center text-[hsl(var(--muted-foreground))]"><p className="text-base sm:text-lg">No exhibitors have been added yet.</p></div>}</div></div></main></Layout>;
 }
 
 function MentorDetailsPage() {
   const { username = '' } = useParams<{ username: string }>();
   const { people } = useContext(APIContext);
+  useResources('people');
   const mentor = people.find((m) => m.username === username);
   const backHref = '/speakers';
   const backLabel = 'Back to speakers';
@@ -4681,7 +4716,7 @@ function MentorDetailsPage() {
       <Layout>
         <main className="section-pad">
           <div className="container-wide max-w-xl text-center">
-            <SectionTitle eyebrow="Not found" title="This profile could not be found." />
+            <SectionTitle eyebrow="Not found" title="This profile could not be found" />
             <Link href={backHref} className="btn-main btn-quiet mt-8 group inline-flex items-center gap-2">
               <ChevronLeft size={16} className="transition-transform group-hover:-translate-x-1" /> {backLabel}
             </Link>
@@ -4706,7 +4741,7 @@ function MentorDetailsPage() {
             <aside className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-7 self-start shadow-md">
               <div className="flex flex-col items-center text-center">
                 {mentor.avatar ? (
-                  <img src={mediaUrl(mentor.avatar)} alt={mentor.fullName || mentor.username} className="h-28 w-28 rounded-full object-cover border border-[hsl(var(--border))] mb-5 shadow-inner" />
+                  <img loading="lazy" decoding="async" src={mediaUrl(mentor.avatar)} alt={mentor.fullName || mentor.username} className="h-28 w-28 rounded-full object-cover border border-[hsl(var(--border))] mb-5 shadow-inner" />
                 ) : (
                   <div className="h-28 w-28 rounded-full bg-[hsl(var(--muted)/.4)] flex items-center justify-center text-[hsl(var(--muted-foreground))] mb-5 border border-[hsl(var(--border))]">
                     <Users size={40} />
@@ -4760,14 +4795,14 @@ function MentorDetailsPage() {
             <div className="space-y-10">
               {mentor.bio && (
                 <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl p-6 md:p-8 shadow-sm">
-                  <SectionTitle eyebrow="About" title="Profile." />
+                  <SectionTitle eyebrow="About" title="Profile" />
                   <p className="mt-5 text-base leading-8 text-[hsl(var(--muted-foreground))] whitespace-pre-wrap">{mentor.bio}</p>
                 </div>
               )}
 
               {Array.isArray(mentor.education) && mentor.education.length > 0 && (
                 <div>
-                  <SectionTitle eyebrow="Education" title="Academic background." />
+                  <SectionTitle eyebrow="Education" title="Academic background" />
                   <div className="mt-6 grid gap-4">
                     {mentor.education.map((edu: any, i: number) => (
                       <div key={i} className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 shadow-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
@@ -4788,7 +4823,7 @@ function MentorDetailsPage() {
 
               {Array.isArray(mentor.experiences) && mentor.experiences.length > 0 && (
                 <div>
-                  <SectionTitle eyebrow="Experience" title="Professional journey." />
+                  <SectionTitle eyebrow="Experience" title="Professional journey" />
                   <div className="mt-6 grid gap-4">
                     {mentor.experiences.map((exp: any, i: number) => (
                       <div key={i} className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 shadow-sm">
@@ -4816,7 +4851,7 @@ function MentorDetailsPage() {
 
               {Array.isArray(mentor.certifications) && mentor.certifications.length > 0 && (
                 <div>
-                  <SectionTitle eyebrow="Certifications" title="Credentials." />
+                  <SectionTitle eyebrow="Certifications" title="Credentials" />
                   <div className="mt-6 grid gap-4">
                     {mentor.certifications.map((cert: any, i: number) => (
                       <div key={i} className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 shadow-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
@@ -4855,20 +4890,8 @@ function ScrollToTop() {
   return null;
 }
 
-// Checks for fresh data on every page navigation (throttled inside `refresh`), so the
-// conference listing, blogs, etc. never show data from a tab that has been open a long time.
-function RefreshDataOnNavigate() {
-  const [location] = useLocation();
-  const { refresh } = useContext(APIContext);
-  useEffect(() => {
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location]);
-  return null;
-}
-
 function Router() {
-  return <RoutedErrorBoundary><ScrollToTop /><RefreshDataOnNavigate /><Switch><Route path="/" component={Home} /><Route path="/about" component={AboutPage} /><Route path="/why-us" component={WhyUsPage} /><Route path="/abstract-submission-guidelines" component={AbstractSubmissionGuidelinesPage} /><Route path="/program" component={ProgramPage} /><Route path="/speakers" component={SpeakersPage} /><Route path="/gallery" component={GalleryPage} /><Route path="/blog" component={BlogPage} /><Route path="/blog/:slug" component={BlogDetailPage} /><Route path="/conferences" component={ConferencesPage} /><Route path="/brochure" component={BrochurePage} /><Route path="/venue" component={VenuesPage} /><Route path="/venues" component={VenuesPage} /><Route path="/sponsors" component={SponsorsPage} /><Route path="/exhibitors" component={ExhibitorsPage} /><Route path="/mentors/:username" component={MentorDetailsPage} /><Route path="/thank-you" component={ThankYouPage} /><Route path="/terms" component={TermsPage} /><Route path="/faq" component={FAQPage} /><Route path="/guidelines" component={GuidelinesPage} /><Route path="/contact" component={ContactPage} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>;
+  return <RoutedErrorBoundary><ScrollToTop /><Switch><Route path="/" component={Home} /><Route path="/about" component={AboutPage} /><Route path="/why-us" component={WhyUsPage} /><Route path="/abstract-submission-guidelines" component={AbstractSubmissionGuidelinesPage} /><Route path="/program" component={ProgramPage} /><Route path="/speakers" component={SpeakersPage} /><Route path="/gallery" component={GalleryPage} /><Route path="/blog" component={BlogPage} /><Route path="/blog/:slug" component={BlogDetailPage} /><Route path="/conferences" component={ConferencesPage} /><Route path="/brochure" component={BrochurePage} /><Route path="/venue" component={VenuesPage} /><Route path="/venues" component={VenuesPage} /><Route path="/sponsors" component={SponsorsPage} /><Route path="/exhibitors" component={ExhibitorsPage} /><Route path="/mentors/:username" component={MentorDetailsPage} /><Route path="/thank-you" component={ThankYouPage} /><Route path="/terms" component={TermsPage} /><Route path="/faq" component={FAQPage} /><Route path="/guidelines" component={GuidelinesPage} /><Route path="/contact" component={ContactPage} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>;
 }
 
 function App() {

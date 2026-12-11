@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { EventData } from './layout';
 import { MicrositeHero } from '@/components/microsite-hero';
-import { ExternalLink, ArrowRight, ArrowLeft } from 'lucide-react';
+import { ExternalLink, ArrowRight, ArrowLeft, Layers } from 'lucide-react';
 
 const SERVER_ORIGIN = import.meta.env.VITE_SERVER_ORIGIN || 'http://localhost:7867';
 const mediaUrl = (u: string): string => (!u ? '' : u.startsWith('http') ? u : `${SERVER_ORIGIN}${u}`);
@@ -84,19 +84,22 @@ export function TracksPage({ event }: { event: EventData }) {
             </button>
           </div>
 
-          {/* Track Banner Image (3:2 Ratio, compact responsive size) */}
-          {track.image && (
-            <div className="card-glow w-full max-w-md mx-auto aspect-[3/2] rounded-2xl overflow-hidden border border-[hsl(var(--border))] shadow-md bg-muted/20 flex items-center justify-center">
-              <img
-                src={mediaUrl(track.image)}
-                alt={track.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          )}
+          {/* Track image floated right with the description wrapping beside it
+              (same pattern as the venue page); text spans full width once it
+              passes below the image. Stacks on small screens. */}
+          <div className="card-glow rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8 sm:p-12 shadow-sm">
+            {track.image && (
+              <div className="w-full lg:w-[48%] xl:w-[45%] lg:max-w-[540px] lg:float-right lg:ml-8 lg:mb-6 mb-8">
+                <div className="relative overflow-hidden rounded-2xl border border-[hsl(var(--border))] shadow-md aspect-[3/2] w-full bg-[hsl(var(--muted)/.2)]">
+                  <img
+                    src={mediaUrl(track.image)}
+                    alt={track.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            )}
 
-          {/* Down Content / Description */}
-          <div className="card-glow rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8 sm:p-12 shadow-sm space-y-6">
             {track.description ? (
               <div
                 className="prose prose-lg dark:prose-invert max-w-none text-[hsl(var(--foreground))] leading-relaxed text-base sm:text-lg text-justify"
@@ -105,6 +108,8 @@ export function TracksPage({ event }: { event: EventData }) {
             ) : (
               <p className="text-[hsl(var(--muted-foreground))] opacity-75">No description provided for this track.</p>
             )}
+
+            <div className="clear-both" />
           </div>
 
           {/* Last Links / Reference Links */}
@@ -161,14 +166,14 @@ export function TracksPage({ event }: { event: EventData }) {
                     />
                   </div>
                 ) : (
-                  <div className="w-full sm:w-60 md:w-72 aspect-[3/2] shrink-0 rounded-2xl bg-[hsl(var(--primary)/.08)] border border-[hsl(var(--primary)/.18)] flex items-center justify-center text-4xl sm:text-5xl font-black text-[hsl(var(--primary))] font-['Space_Grotesk'] shadow-sm">
-                    {(i + 1).toString().padStart(2, '0')}
+                  <div className="w-full sm:w-60 md:w-72 aspect-[3/2] shrink-0 rounded-2xl bg-[hsl(var(--primary)/.08)] border border-[hsl(var(--primary)/.18)] flex items-center justify-center text-4xl sm:text-5xl font-black text-[hsl(var(--primary))]  shadow-sm">
+                    <Layers className="h-12 w-12 sm:h-14 sm:w-14" />
                   </div>
                 )}
 
                 {/* Right Side: Title, Clamped Description, Read More Button & Links */}
                 <div className="flex-1 pt-1 space-y-3">
-                  <h3 className="font-extrabold text-xl sm:text-2xl text-[hsl(var(--foreground))] font-['Space_Grotesk'] leading-snug">
+                  <h3 className="font-extrabold text-xl sm:text-2xl text-[hsl(var(--foreground))]  leading-snug">
                     {track.title}
                   </h3>
                   {track.description && (

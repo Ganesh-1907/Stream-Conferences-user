@@ -80,7 +80,7 @@ export function ContactPage({ event }: { event: EventData }) {
 
           <div className="relative space-y-6">
             <div>
-              <h2 className="text-xl sm:text-2xl font-bold font-['Space_Grotesk'] text-[hsl(var(--foreground))]">
+              <h2 className="text-xl sm:text-2xl font-bold  text-[hsl(var(--foreground))]">
                 Organizer Contact
               </h2>
               <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">
@@ -191,7 +191,7 @@ export function ContactPage({ event }: { event: EventData }) {
           <div className="absolute -top-20 -right-20 w-44 h-44 rounded-full bg-[hsl(var(--primary)/0.08)] blur-3xl pointer-events-none" />
 
           <div className="relative">
-            <h2 className="text-xl sm:text-2xl font-bold font-['Space_Grotesk'] text-[hsl(var(--foreground))]">
+            <h2 className="text-xl sm:text-2xl font-bold  text-[hsl(var(--foreground))]">
               Send a Message
             </h2>
             <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">
