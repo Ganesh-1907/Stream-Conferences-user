@@ -4,6 +4,7 @@ import type { EventData } from './layout';
 import { MicrositeHero } from '@/components/microsite-hero';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { COUNTRIES } from '@/lib/countries';
+import { withDownloadName } from '@/lib/download-name';
 
 const SERVER_ORIGIN = import.meta.env.VITE_SERVER_ORIGIN || 'http://localhost:7867';
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:7867/api';
@@ -24,7 +25,8 @@ export function BrochurePage({ event }: { event: EventData }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const brochureUrl = event.brochureUrl ? mediaUrl(event.brochureUrl) : '';
+  // "<short-name>-brochure" is applied server-side via ?name= (see lib/download-name.ts)
+  const brochureUrl = event.brochureUrl ? withDownloadName(mediaUrl(event.brochureUrl), event, 'brochure') : '';
 
   const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -56,16 +58,6 @@ export function BrochurePage({ event }: { event: EventData }) {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleDownload = () => {
-    if (brochureUrl) {
-      const a = document.createElement('a');
-      a.href = brochureUrl;
-      a.download = `${event.title || 'event'}-brochure.pdf`;
-      a.target = '_blank';
-      a.click();
     }
   };
 
@@ -184,10 +176,9 @@ export function BrochurePage({ event }: { event: EventData }) {
           {brochureUrl ? (
             <a
               href={brochureUrl}
-              download={`${event.title || 'event'}-brochure.pdf`}
+              download
               target="_blank"
               rel="noopener noreferrer"
-              onClick={handleDownload}
               className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] font-semibold text-base hover:opacity-90 transition"
             >
               <Download size={18} /> Download Brochure

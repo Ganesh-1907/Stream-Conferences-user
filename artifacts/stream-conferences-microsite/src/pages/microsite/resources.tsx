@@ -1,5 +1,6 @@
 import { Download, FileText, Image } from 'lucide-react';
 import type { EventData } from './layout';
+import { withDownloadName } from '@/lib/download-name';
 
 const SERVER_ORIGIN = import.meta.env.VITE_SERVER_ORIGIN || 'http://localhost:7867';
 const mediaUrl = (u: string): string => (!u ? '' : u.startsWith('http') ? u : `${SERVER_ORIGIN}${u}`);
@@ -15,7 +16,7 @@ export function ResourcesPage({ event }: { event: EventData }) {
   }
 
   const items: { label: string; url?: string; icon: any }[] = [
-    { label: 'Event Brochure', url: event.brochureUrl || '', icon: <FileText size={18} /> },
+    { label: 'Event Brochure', url: event.brochureUrl ? withDownloadName(mediaUrl(event.brochureUrl), event, 'brochure') : '', icon: <FileText size={18} /> },
     { label: 'Event Logo', url: event.logoUrl || '', icon: <Image size={18} /> },
     { label: 'Banner', url: event.bannerUrl || '', icon: <Image size={18} /> },
   ].filter((i) => i.url);

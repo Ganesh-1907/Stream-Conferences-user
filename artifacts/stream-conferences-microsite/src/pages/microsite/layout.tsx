@@ -8,6 +8,7 @@ import {
   Award, Building, FileCheck, HelpCircle, BookOpen, Download, Info,
   History, ArrowRight, Facebook, Twitter, Linkedin, Instagram, Youtube,
 } from 'lucide-react';
+import { withDownloadName } from '../../lib/download-name';
 
 const SERVER_ORIGIN = import.meta.env.VITE_SERVER_ORIGIN || 'http://localhost:7867';
 const MAIN_WEBSITE_URL = import.meta.env.VITE_MAIN_WEBSITE_URL || 'https://streamconferences.com';
@@ -179,7 +180,7 @@ export function buildNavItems(event: EventData): NavItem[] {
     { id: 'venue', label: 'Venue', path: '/venue', icon: <MapPin size={16} />, show: Boolean(event.venueDetails?.name || event.venue || event.location) },
     { id: 'contact', label: 'Contact', path: '/contact', icon: <MessageSquare size={16} />, show: Boolean(event.organizerContact?.email || event.organizerContact?.phone) },
     { id: 'brochure', label: 'Brochure', path: '/brochure', icon: <Download size={16} />, show: Boolean(event.brochureUrl) },
-    { id: 'scientific-program', label: 'Scientific Program', path: mediaUrl(event.scientificProgramUrl || ''), icon: <Download size={16} />, show: Boolean(event.scientificProgramUrl), isDownload: true },
+    { id: 'scientific-program', label: 'Scientific Program', path: withDownloadName(mediaUrl(event.scientificProgramUrl || ''), event, 'scientificprogram'), icon: <Download size={16} />, show: Boolean(event.scientificProgramUrl), isDownload: true },
     { id: 'terms', label: 'Terms', path: '/terms', icon: <FileCheck size={16} />, show: true },
     { id: 'organizing-committee', label: 'Committee', path: '/organizing-committee', icon: <Users size={16} />, show: Boolean(event.organizingCommittee?.length) },
   ];
@@ -358,7 +359,7 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
     ...(event.scientificProgramUrl ? [{
       id: 'scientific-program',
       label: 'Scientific Program',
-      path: mediaUrl(event.scientificProgramUrl),
+      path: withDownloadName(mediaUrl(event.scientificProgramUrl), event, 'scientificprogram'),
       icon: <Download size={18} />,
       show: true,
       isDownload: true,
