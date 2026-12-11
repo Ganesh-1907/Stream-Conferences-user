@@ -550,6 +550,8 @@ interface APIContextType {
   mainBrochure: { title: string; fileUrl: string; fileName?: string; description?: string } | null;
   loading: boolean;
   error: boolean;
+  /** Re-fetches site data now (throttled unless `force` is true). */
+  refresh: (force?: boolean) => Promise<void>;
 }
 
 const APIContext = createContext<APIContextType>({
@@ -565,8 +567,13 @@ const APIContext = createContext<APIContextType>({
   venues: [],
   mainBrochure: null,
   loading: false,
-  error: false
+  error: false,
+  refresh: async () => {}
 });
+
+// How often the public site re-checks the server for new blogs, conferences, etc.
+const DATA_REFRESH_MIN_INTERVAL_MS = 30_000; // never refetch more often than this
+const DATA_REFRESH_INTERVAL_MS = 5 * 60_000; // and refetch at least this often while the tab is open
 
 function APIProvider({ children }: { children: ReactNode }) {
   const [conferences, setConferences] = useState<any[]>([]);
@@ -581,18 +588,34 @@ function APIProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  const mounted = useRef(true);
+  const lastLoadedAt = useRef(0);
+  const loadInFlight = useRef(false);
+  const hasData = useRef(false);
+  const refreshRef = useRef<(force?: boolean) => Promise<void>>(async () => {});
+  const refresh = (force = false) => refreshRef.current(force);
+
   useEffect(() => {
-    let active = true;
-    const fetchData = async () => {
+    mounted.current = true;
+    // Loads all site data. Runs on first load and again when the visitor returns to the tab,
+    // navigates, restores the page from the back/forward cache, or the data gets old (see below).
+    // Calls closer together than DATA_REFRESH_MIN_INTERVAL_MS are skipped unless `force` is set.
+    const fetchData = async (force = false) => {
+      if (loadInFlight.current) return;
+      if (!force && Date.now() - lastLoadedAt.current < DATA_REFRESH_MIN_INTERVAL_MS) return;
+      loadInFlight.current = true;
+      lastLoadedAt.current = Date.now();
+      // cache: 'no-store' so the browser never answers from its own HTTP cache.
+      const live = { cache: 'no-store' } as const;
       try {
         const [confRes, blogRes, exhRes, mentorsRes, peopleRes, venuesRes, brochureRes] = await Promise.all([
-          fetch(`${API_BASE}/conferences`),
-          fetch(`${API_BASE}/blogs`),
-          fetch(`${API_BASE}/exhibitors`),
-          fetch(`${API_BASE}/mentors`),
-          fetch(`${API_BASE}/people`),
-          fetch(`${API_BASE}/venues`),
-          fetch(`${API_BASE}/brochure/main`).catch(() => null)
+          fetch(`${API_BASE}/conferences`, live),
+          fetch(`${API_BASE}/blogs`, live),
+          fetch(`${API_BASE}/exhibitors`, live),
+          fetch(`${API_BASE}/mentors`, live),
+          fetch(`${API_BASE}/people`, live),
+          fetch(`${API_BASE}/venues`, live),
+          fetch(`${API_BASE}/brochure/main`, live).catch(() => null)
         ]);
         
         if (!confRes.ok || !blogRes.ok || !exhRes.ok || !mentorsRes.ok || !peopleRes.ok || !venuesRes.ok) {
@@ -607,7 +630,9 @@ function APIProvider({ children }: { children: ReactNode }) {
         const venuesData = await venuesRes.json();
         const brochureData = brochureRes && brochureRes.ok ? await brochureRes.json() : null;
 
-        if (active) {
+        if (mounted.current) {
+          hasData.current = true;
+          setError(false);
           setConferences(confData);
           setBlogs(blogData);
           setExhibitors(exhData);
@@ -619,15 +644,36 @@ function APIProvider({ children }: { children: ReactNode }) {
         }
       } catch (err) {
         console.error('Error fetching dynamic data:', err);
-        if (active) {
-          setError(true);
+        // A failed background refresh keeps showing the data that is already on screen.
+        if (mounted.current) {
+          if (!hasData.current) setError(true);
           setLoading(false);
         }
+      } finally {
+        loadInFlight.current = false;
       }
     };
-    fetchData();
+    refreshRef.current = fetchData;
+
+    // Keep the data fresh: when the visitor comes back to the tab, restores the page from the
+    // browser's back/forward cache, regains their connection, and every few minutes.
+    const onVisible = () => { if (document.visibilityState === 'visible') fetchData(); };
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) fetchData(true); };
+    const onOnline = () => { fetchData(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('online', onOnline);
+    const timer = window.setInterval(onVisible, DATA_REFRESH_INTERVAL_MS);
+
+    fetchData(true);
     return () => {
-      active = false;
+      mounted.current = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -673,12 +719,13 @@ function APIProvider({ children }: { children: ReactNode }) {
         content: b.content,
         bannerUrl: mediaUrl(b.bannerUrl || ''),
         announcedBy: b.announcedBy,
+        authorName: b.authorName,
         createdAt: b.createdAt
       }));
   }, [blogs]);
 
   return (
-    <APIContext.Provider value={{ conferences, blogs, events: eventsList, insightsList, mediaPartners, collaborators, exhibitors, mentors, people, venues, mainBrochure, loading, error }}>
+    <APIContext.Provider value={{ conferences, blogs, events: eventsList, insightsList, mediaPartners, collaborators, exhibitors, mentors, people, venues, mainBrochure, loading, error, refresh }}>
       {children}
     </APIContext.Provider>
   );
@@ -4525,7 +4572,7 @@ function BlogDetailPage() {
     );
   }
 
-  const authorName = insight.announcedBy || 'Stream Conferences';
+  const authorName = insight.authorName || 'Stream Conferences';
   const published = insight.createdAt ? new Date(insight.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   const authorInitials = getNameInitials(authorName, 'SC');
 
@@ -4808,8 +4855,20 @@ function ScrollToTop() {
   return null;
 }
 
+// Checks for fresh data on every page navigation (throttled inside `refresh`), so the
+// conference listing, blogs, etc. never show data from a tab that has been open a long time.
+function RefreshDataOnNavigate() {
+  const [location] = useLocation();
+  const { refresh } = useContext(APIContext);
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location]);
+  return null;
+}
+
 function Router() {
-  return <RoutedErrorBoundary><ScrollToTop /><Switch><Route path="/" component={Home} /><Route path="/about" component={AboutPage} /><Route path="/why-us" component={WhyUsPage} /><Route path="/abstract-submission-guidelines" component={AbstractSubmissionGuidelinesPage} /><Route path="/program" component={ProgramPage} /><Route path="/speakers" component={SpeakersPage} /><Route path="/gallery" component={GalleryPage} /><Route path="/blog" component={BlogPage} /><Route path="/blog/:slug" component={BlogDetailPage} /><Route path="/conferences" component={ConferencesPage} /><Route path="/brochure" component={BrochurePage} /><Route path="/venue" component={VenuesPage} /><Route path="/venues" component={VenuesPage} /><Route path="/sponsors" component={SponsorsPage} /><Route path="/exhibitors" component={ExhibitorsPage} /><Route path="/mentors/:username" component={MentorDetailsPage} /><Route path="/thank-you" component={ThankYouPage} /><Route path="/terms" component={TermsPage} /><Route path="/faq" component={FAQPage} /><Route path="/guidelines" component={GuidelinesPage} /><Route path="/contact" component={ContactPage} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>;
+  return <RoutedErrorBoundary><ScrollToTop /><RefreshDataOnNavigate /><Switch><Route path="/" component={Home} /><Route path="/about" component={AboutPage} /><Route path="/why-us" component={WhyUsPage} /><Route path="/abstract-submission-guidelines" component={AbstractSubmissionGuidelinesPage} /><Route path="/program" component={ProgramPage} /><Route path="/speakers" component={SpeakersPage} /><Route path="/gallery" component={GalleryPage} /><Route path="/blog" component={BlogPage} /><Route path="/blog/:slug" component={BlogDetailPage} /><Route path="/conferences" component={ConferencesPage} /><Route path="/brochure" component={BrochurePage} /><Route path="/venue" component={VenuesPage} /><Route path="/venues" component={VenuesPage} /><Route path="/sponsors" component={SponsorsPage} /><Route path="/exhibitors" component={ExhibitorsPage} /><Route path="/mentors/:username" component={MentorDetailsPage} /><Route path="/thank-you" component={ThankYouPage} /><Route path="/terms" component={TermsPage} /><Route path="/faq" component={FAQPage} /><Route path="/guidelines" component={GuidelinesPage} /><Route path="/contact" component={ContactPage} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>;
 }
 
 function App() {

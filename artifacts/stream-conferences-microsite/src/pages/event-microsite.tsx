@@ -87,7 +87,7 @@ export function EventMicrosite({ subdomain, customBase }: { subdomain: string; c
     let active = true;
     setLoading(true);
     setNotFound(false);
-    fetch(`${API_BASE}/events/by-subdomain/${encodeURIComponent(subdomain)}`)
+    fetch(`${API_BASE}/events/by-subdomain/${encodeURIComponent(subdomain)}`, { cache: 'no-store' })
       .then((r) => {
         if (r.status === 404) {
           if (active) { setNotFound(true); setEvent(null); }
@@ -105,6 +105,44 @@ export function EventMicrosite({ subdomain, customBase }: { subdomain: string; c
         if (active) setLoading(false);
       });
     return () => { active = false; };
+  }, [subdomain]);
+
+  // Keep the event page fresh: re-fetch quietly when the visitor returns to the tab, restores
+  // the page from the browser's back/forward cache, regains their connection, or every 5 minutes.
+  useEffect(() => {
+    let lastLoaded = Date.now();
+    let busy = false;
+    let mounted = true;
+    const reload = async (force = false) => {
+      if (busy || (!force && Date.now() - lastLoaded < 30_000)) return;
+      busy = true;
+      try {
+        const r = await fetch(`${API_BASE}/events/by-subdomain/${encodeURIComponent(subdomain)}`, { cache: 'no-store' });
+        if (!r.ok) return; // keep showing what we already have
+        const data = await r.json();
+        lastLoaded = Date.now();
+        // Only re-render when something actually changed.
+        if (mounted) setEvent((prev) => (JSON.stringify(prev) === JSON.stringify(data) ? prev : data));
+      } catch { /* offline or server hiccup: keep the current page */ } finally {
+        busy = false;
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') reload(); };
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) reload(true); };
+    const onOnline = () => { reload(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('online', onOnline);
+    const timer = window.setInterval(onVisible, 5 * 60_000);
+    return () => {
+      mounted = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(timer);
+    };
   }, [subdomain]);
 
   if (loading) {
