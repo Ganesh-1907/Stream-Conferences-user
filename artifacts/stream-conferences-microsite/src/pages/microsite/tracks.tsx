@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize';
 import { useState, useEffect } from 'react';
 import type { EventData } from './layout';
 import { MicrositeHero } from '@/components/microsite-hero';
@@ -103,7 +104,7 @@ export function TracksPage({ event }: { event: EventData }) {
             {track.description ? (
               <div
                 className="prose prose-lg dark:prose-invert max-w-none text-[hsl(var(--foreground))] leading-relaxed text-base sm:text-lg text-justify"
-                dangerouslySetInnerHTML={{ __html: track.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(track.description) }}
               />
             ) : (
               <p className="text-[hsl(var(--muted-foreground))] opacity-75">No description provided for this track.</p>
@@ -179,7 +180,7 @@ export function TracksPage({ event }: { event: EventData }) {
                   {track.description && (
                     <div
                       className="text-base sm:text-lg text-[hsl(var(--muted-foreground))] leading-relaxed line-clamp-3 text-justify"
-                      dangerouslySetInnerHTML={{ __html: track.description }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(track.description) }}
                     />
                   )}
 

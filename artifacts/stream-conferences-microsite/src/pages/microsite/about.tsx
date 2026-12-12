@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize';
 import { Link } from 'wouter';
 import { Layers, ChevronRight, ArrowRight } from 'lucide-react';
 import type { EventData } from './layout';
@@ -66,7 +67,7 @@ export function AboutPage({ event }: { event: EventData }) {
         {event?.description ? (
           <div
             className="prose prose-lg dark:prose-invert max-w-none text-[hsl(var(--foreground))] leading-relaxed text-base sm:text-lg text-justify prose-strong:font-bold prose-strong:text-[hsl(var(--foreground))]"
-            dangerouslySetInnerHTML={{ __html: event.description }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(event.description) }}
           />
         ) : (
           <p className="text-[hsl(var(--muted-foreground))] text-center py-8 font-medium">

@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize';
 import { useState, useEffect, useRef } from 'react';
 import { Building2, MapPin, Map, Globe2, Compass, Car, Plane, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { EventData } from './layout';
@@ -236,7 +237,7 @@ export function VenuePage({ event }: { event: EventData }) {
                   {venue.description && (
                     <div
                       className="prose prose-lg dark:prose-invert max-w-none text-[hsl(var(--foreground))] leading-relaxed text-base sm:text-lg text-justify prose-strong:font-bold prose-strong:text-[hsl(var(--foreground))]"
-                      dangerouslySetInnerHTML={{ __html: venue.description }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(venue.description) }}
                     />
                   )}
 

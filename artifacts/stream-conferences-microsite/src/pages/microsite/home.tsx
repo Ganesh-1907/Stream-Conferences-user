@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'wouter';
 import {
@@ -510,13 +511,13 @@ export function HomePage({ event }: { event: EventData }) {
             {event.welcomeBannerTitle && (
               <div
                 className="text-2xl sm:text-3xl font-black  text-[hsl(var(--primary))] mb-3 [&_p]:m-0 [&_p]:leading-snug"
-                dangerouslySetInnerHTML={{ __html: event.welcomeBannerTitle }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(event.welcomeBannerTitle) }}
               />
             )}
             {event.welcomeBannerDescription && (
               <div
                 className="prose dark:prose-invert max-w-none text-base text-[hsl(var(--foreground))] leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: event.welcomeBannerDescription }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(event.welcomeBannerDescription) }}
               />
             )}
           </div>
@@ -674,7 +675,7 @@ export function HomePage({ event }: { event: EventData }) {
                   {track.description && (
                     <div
                       className="text-base sm:text-lg text-[hsl(var(--muted-foreground))] leading-relaxed line-clamp-3 text-justify"
-                      dangerouslySetInnerHTML={{ __html: track.description }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(track.description) }}
                     />
                   )}
 

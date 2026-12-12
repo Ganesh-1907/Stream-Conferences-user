@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize';
 import { useState } from 'react';
 import {
   MapPin,
@@ -232,7 +233,7 @@ export function OrganizingCommitteePage({ event }: { event: EventData }) {
                     <span className="font-bold text-[hsl(var(--muted-foreground))] w-32 shrink-0">Biography :</span>
                     <div
                       className="flex-1 text-sm text-[hsl(var(--foreground))] leading-relaxed prose prose-sm dark:prose-invert max-w-none text-justify"
-                      dangerouslySetInnerHTML={{ __html: selectedMember.biography }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedMember.biography) }}
                     />
                   </div>
                 )}
