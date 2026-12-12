@@ -1344,9 +1344,18 @@ function SectionTitle({ eyebrow, title, body, light = false, eyebrowClassName, t
 function PageHero({ eyebrow, title, body, variant = 'wave' }: { eyebrow: string; title: string; body: string; bgImage?: string; variant?: 'standard' | 'wave' }) {
   if (variant === 'wave') {
     return (
-      <section className="relative overflow-hidden bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] pt-20 pb-14 sm:pt-24 sm:pb-18 md:pt-28 md:pb-24 shadow-none">
-        {/* Crystal-clear ambient background glow - zero overlapping line disturbance */}
-        <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-[hsl(var(--accent)/0.15)] via-transparent to-[hsl(var(--secondary)/0.18)] opacity-90" />
+      <section className="relative overflow-hidden text-[hsl(var(--primary-foreground))] pt-20 pb-14 sm:pt-24 sm:pb-18 md:pt-28 md:pb-24 shadow-none">
+        {/* Hero colour layer. It stops 4px short of the bottom edge on purpose: at fractional
+            display scaling (125% / 175%) the section edge lands between device pixels, and any
+            hero colour reaching that edge shows as a thin tinted line under the wave. The wave
+            below fills that strip with the page background colour instead. */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 bottom-1 bg-[hsl(var(--primary))]" />
+
+        {/* Crystal-clear ambient background glow - zero overlapping line disturbance.
+            (Alpha is baked into the colours instead of using opacity-90: a translucent layer is
+            composited separately and anti-aliases a 1px tinted column at the right edge when the
+            page width is fractional. 0.15 x 0.9 = 0.135, 0.18 x 0.9 = 0.162.) */}
+        <div className="absolute inset-x-0 top-0 bottom-1 pointer-events-none bg-gradient-to-br from-[hsl(var(--accent)/0.135)] via-transparent to-[hsl(var(--secondary)/0.162)]" />
 
         {/* Hero Content */}
         <div className="container-wide relative z-10 reveal">
@@ -1366,8 +1375,10 @@ function PageHero({ eyebrow, title, body, variant = 'wave' }: { eyebrow: string;
           </div>
         </div>
 
-        {/* Bottom Razor-Sharp Organic SVG Wave Curve */}
-        <div className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-10">
+        {/* Bottom Razor-Sharp Organic SVG Wave Curve. Overshoots the section by 1px at the bottom
+            and 4px on each side (the section's overflow-hidden trims it) so the anti-aliased
+            edges of the SVG never land inside the visible area. */}
+        <div className="absolute -bottom-px -left-1 -right-1 overflow-hidden leading-none pointer-events-none z-10">
           <svg 
             className="relative block w-full h-14 sm:h-20 md:h-28 text-[hsl(var(--background))]" 
             viewBox="0 0 1440 160" 
@@ -2405,7 +2416,7 @@ function WhyUsPage() {
           {/* Impact Banner CTA */}
           <div className="rounded-3xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--secondary))] p-6 sm:p-10 md:p-12 text-white text-center shadow-xl relative overflow-hidden">
             <div className="relative z-10 w-full max-w-6xl mx-auto space-y-4">
-              <p className="text-xs font-extrabold tracking-widest uppercase text-white/80">Stream Conferences Mission</p>
+              <p className="w-full text-center text-xs font-extrabold tracking-widest uppercase text-white/80">Stream Conferences Mission</p>
               <h2 className="w-full text-center text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black leading-tight tracking-tight lg:whitespace-nowrap" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
                 Discover. Connect. Collaborate. Create Impact
               </h2>
