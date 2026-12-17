@@ -46,7 +46,6 @@ import {
   X,
   Youtube,
   Building2,
-  Camera,
   ExternalLink,
   ChevronLeft,
   Handshake,
@@ -2129,7 +2128,7 @@ function AboutPage() {
               <div className="w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-[hsl(var(--border))] bg-black shadow-xl aspect-[3/2]">
                 <iframe
                   className="w-full h-full"
-                  src="https://www.youtube.com/embed/Hywy4D1h4BU?autoplay=1&mute=1&rel=0&loop=1&playlist=Hywy4D1h4BU&playsinline=1"
+                  src="https://www.youtube.com/embed/C3GbE8RpSzA?autoplay=1&mute=1&rel=0&loop=1&playlist=C3GbE8RpSzA&playsinline=1"
                   title="STREAM Conferences Overview"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -2506,7 +2505,6 @@ function GalleryPage() {
                 >
                   <div className="absolute inset-0 bg-[hsl(var(--primary)/.2)] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div className="relative flex h-full flex-col justify-end p-6">
-                    <Camera size={16} className="mb-2 text-[hsl(var(--accent))]" />
                     <h2 className="display text-2xl font-bold leading-tight text-white drop-shadow-sm">{item.title}</h2>
                     {item.description && (
                       <p className="mt-2 text-xs text-slate-200 max-w-xs drop-shadow-xs">{item.description}</p>
@@ -3781,7 +3779,7 @@ function FAQPage() {
             <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[.18em] text-[hsl(var(--secondary))]">
               Need further assistance?
             </p>
-            <p className="mt-3 max-w-2xl text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]">
+            <p className="mt-3 max-w-2xl text-left text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]">
               For questions regarding abstract guidelines or technical issues, contact{' '}
               <a
                 href="mailto:abstracts@streamconferences.com"
