@@ -2117,8 +2117,8 @@ function AboutPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1455849318743-b2233052fcff?auto=format&fit=crop&w=1200&q=80"
         eyebrow="About STREAM Conferences"
-        title="A platform built to close the gap between discovery and delivery"
-        body="Uniting Academia, Industry, and Clinical Excellence on One Global Stage"
+        title="Bridging Discovery, Academia & Industry for Global Impact."
+        body="Connecting academia, industry, and clinical excellence on one global stage."
       />
       <main>
         {/* 1. About Section with Right-Side Playable YouTube Video & Text */}
@@ -2139,18 +2139,12 @@ function AboutPage() {
 
             {/* Justified Narrative Text Flowing Alongside and Underneath */}
             <div className="text-base sm:text-lg leading-8 text-[hsl(var(--foreground))] w-full max-w-none text-justify space-y-6">
-              <p>
-                <strong>STREAM</strong> Conferences is an established global architect of elite scientific, technical, research, engineering, academic, and medical summits. Operating at the dynamic intersection of rigorous scholarship and industrial execution, we engineer high-precision platforms designed to accelerate knowledge transfer, forge high-value cross-disciplinary synergies, and catalyse theoretical discoveries into transformative global solutions.
-              </p>
-              <p>
-                We redefine the international summit experience through focused, result-driven frameworks that convert intellectual capital into immediate market momentum. We deliberately cultivate environments where data scientists, clinical physicians, biotech innovators, and systems engineers converge to solve high-stakes global challenges.
-              </p>
-              <p>Where pioneering ideas meet global expertise, <strong>STREAM</strong> Conferences creates a space for discovery, innovation, and meaningful exchange across Conference platforms fostering knowledge and Academia. We bring together leading researchers, scientists, academicians, healthcare professionals, engineers, technology experts, industry leaders, innovators, and emerging professionals to create meaningful opportunities for knowledge exchange and collaboration. Operating at the intersection of academic excellence and industry innovation.</p>
-              <p>We create focused platforms where research, expertise, and real-world applications can come together. Our conferences are designed to encourage the exchange of groundbreaking research, emerging technologies, practical insights, and diverse perspectives across disciplines.</p>
-              <p>We go beyond traditional conference formats by creating engaging, knowledge-driven environments that encourage meaningful discussions, interdisciplinary connections, and professional networking. Through keynote presentations, plenary sessions, technical talks, research presentations, panel discussions, workshops, and interactive forums, participants gain opportunities to present their work, discover emerging developments, and connect with peers and experts from around the world.</p>
-              <p>Our conferences span diverse areas including Science, Technology, Research, Engineering, Academia, Medicine, and other emerging fields, enabling cross-disciplinary dialogue on some of the most important challenges and opportunities shaping the world today. By bringing complementary areas of expertise together, we aim to encourage collaboration that can transform innovative concepts and research findings into practical applications and impactful solutions.</p>
-              <p>At <strong>STREAM</strong> Conferences, we believe that progress begins with connection. Every conference is designed to create a space where ideas can be shared, perspectives can be challenged, partnerships can be formed, and new possibilities can emerge. Our goal is to strengthen the global exchange of knowledge while supporting researchers, professionals, and innovators in contributing to the advancement of their fields.</p>
-              <p>Through a growing international network of scientific and professional communities, <strong>STREAM</strong> Conferences strives to connect minds, facilitate knowledge transfer, encourage innovation, and contribute to meaningful progress across science, technology, healthcare, engineering, and academia.</p>
+              <p><strong>STREAM</strong> Conferences is a global platform dedicated to advancing knowledge, fostering innovation, and connecting professionals across Science, Technology, Research, Engineering, and Academics. We bring together researchers, scientists, academicians, research professionals, industry experts, innovators, and emerging leaders from around the world to exchange ideas, share discoveries, and shape the future through collaboration.</p>
+              <p>At <strong>STREAM</strong> Conferences, we believe that breakthrough innovations emerge when diverse minds come together with a common purpose. Our conferences are carefully designed to create an environment where knowledge flows beyond disciplines, encouraging meaningful dialogue, professional networking, and strategic partnerships. By bridging the gap between academic research and industry application, we provide opportunities for participants to transform innovative ideas into real-world solutions.</p>
+              <p>Through keynote addresses, plenary sessions, research presentations, panel discussions, workshops, and interactive networking forums, attendees gain valuable insights into emerging trends, cutting-edge technologies, and the latest scientific advancements. Each event serves as a catalyst for intellectual growth, professional development, and global collaboration.</p>
+              <p>Our conferences cover a broad spectrum of disciplines, creating opportunities for interdisciplinary engagement and the exchange of perspectives that drive progress. Whether exploring advancements in medicine, engineering breakthroughs, technological innovations, scientific discoveries, or emerging areas of research, <strong>STREAM</strong> Conferences provides a platform where expertise converges and ideas flourish.</p>
+              <p>As a growing international conference organizer, we are committed to creating experiences that inspire learning, encourage collaboration, and support the advancement of global research communities. We strive to empower individuals and organizations by providing access to world-class speakers, influential networks, and transformative discussions that contribute to meaningful progress across industries and societies.</p>
+              <p>Driven by excellence and fueled by innovation, <strong>STREAM</strong> Conferences serves as a gateway for global knowledge exchange, connecting visionary thinkers, pioneering researchers, and industry leaders who are shaping the future of the world.</p>
             </div>
             <div className="clear-both" />
           </div>
@@ -2484,8 +2478,8 @@ function GalleryPage() {
       <PageHero
         variant="wave"
         eyebrow="The conference in motion"
-        title="A room built for exchange"
-        body="A visual archive of the people, moments, and working sessions that make Stream Conferences more than a program."
+        title="Where People, Ideas & Innovation Come Together."
+        body="Explore the people, moments, and ideas behind every conference."
       />
       <main className="pt-6 pb-16">
         <div className="container-wide">
@@ -2706,7 +2700,7 @@ function BrochurePage() {
 
   return (
     <Layout>
-      <PageHero bgImage="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80" eyebrow="Company Brochure" title="Take the summit with you" body="A concise field guide to Stream Conferences: tracks, program architecture, venue notes, and the details that help you make the most of our events." />
+      <PageHero bgImage="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80" eyebrow="Company Brochure" title="Your Guide to Every Conference Experience." body="A concise field guide to Stream Conferences: tracks, program architecture, venue notes, and the details that help you make the most of our events." />
       <main className="pt-6 pb-16">
         <div className="container-wide grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
           <div className="card-lift relative mx-auto aspect-[.72] w-full max-w-[360px] overflow-hidden rounded-2xl bg-[hsl(var(--primary))] p-8 text-white shadow-2xl shadow-[hsl(var(--primary)/.2)] cursor-pointer flex flex-col justify-between">
@@ -2807,8 +2801,8 @@ function SponsorsPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80"
         eyebrow="Build the room with us"
-        title="Put your work in the conversation"
-        body="Sponsorship and exhibition at STREAM Conferences places your organization alongside the researchers and practitioners shaping what comes next."
+        title="Showcase Your Brand. Connect with Global Experts."
+        body="Elevate your brand. Engage with experts. Build lasting partnerships."
       />
       <main>
         {/* Dynamic Sponsors Grid from all events */}
@@ -3702,8 +3696,8 @@ function FAQPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1200&q=80"
         eyebrow="Help desk"
-        title="The questions worth answering early"
-        body="Find practical guidance on eligibility, submission, review, presentation formats, registration, and joining from abroad."
+        title="Your Questions. Clear Answers. Better Preparation."
+        body="Quick answers on submissions, registration, presentations, and participation."
       />
       <main className="pt-6 pb-16">
         <div className="container-wide max-w-4xl">
@@ -3906,7 +3900,7 @@ function AbstractSubmissionGuidelinesPage() {
         bgImage="https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1200&q=80"
         eyebrow="Author & Presenter Portal"
         title="Abstract Submission Guidelines"
-        body="Stream Conferences invites researchers, clinicians, academicians, and industry leaders to submit original abstracts for oral, poster, and virtual presentations at our upcoming global events. All submissions undergo a rigorous double-blind peer review by our Scientific Advisory Board to ensure high academic and professional standards."
+        body="Everything you need to navigate your next conference with confidence."
       />
       <main className="pt-6 pb-16">
         <div className="container-wide w-full max-w-none">
@@ -4033,12 +4027,12 @@ function AbstractSubmissionGuidelinesPage() {
 
 function GuidelinesPage() {
   const sections = [['Presentation day checklist', ['Arrive 30 minutes before your session.', 'Check in at the speaker desk and confirm your file.', 'Keep a backup copy on a USB drive and in cloud storage.', 'Stay for questions and support the presenters after you.']], ['Poster presentation specifications', ['A0 or A1 portrait orientation.', 'Export at print-ready resolution with accessible type sizes.', 'Include title, authors, affiliations, methods, results, and contact.', 'Mounting boards and pins are provided by the secretariat at the venue.']], ['AV & room support', ['HDMI presentation connection and confidence monitor.', 'Session chair, handheld microphone, and venue Wi-Fi.', 'Technical rehearsal windows published in the final program.', 'Tell the speaker desk about accessibility requirements early.']], ['Code of conduct', ['Be generous with questions and precise with critique.', 'Respect consent, privacy, and intellectual property.', 'No harassment, discrimination, or commercial promotion.', 'Raise concerns with the organizing committee promptly.']]];
-  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80" eyebrow="Practical notes" title="Arrive ready to contribute" body="A short field guide for presenters and participants to optimize their conference experience and presentation sessions." /><main className="pt-6 pb-16"><div className="container-wide grid gap-5 md:grid-cols-2">{sections.map(([title, items], i) => <div key={String(title)} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8" data-testid={`card-guideline-${i}`}>{(() => { const SectionIcon = [FileText, ShieldCheck, BookOpen, Layers, Globe][i % 5]; return <SectionIcon size={28} className="text-[hsl(var(--secondary))]" />; })()}<h2 className="display mt-4 text-2xl font-bold">{title}</h2><ul className="mt-6 grid gap-4">{(items as string[]).map((item) => <li key={item} className="flex gap-3 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]"><Check size={18} className="mt-1.5 shrink-0 text-[hsl(var(--secondary))]" />{item}</li>)}</ul></div>)}</div></main></Layout>;
+  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80" eyebrow="Practical notes" title="Prepare. Participate. Make an Impact." body="Essential guidance to help you prepare, participate, and present with impact." /><main className="pt-6 pb-16"><div className="container-wide grid gap-5 md:grid-cols-2">{sections.map(([title, items], i) => <div key={String(title)} className="card-lift rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-8" data-testid={`card-guideline-${i}`}>{(() => { const SectionIcon = [FileText, ShieldCheck, BookOpen, Layers, Globe][i % 5]; return <SectionIcon size={28} className="text-[hsl(var(--secondary))]" />; })()}<h2 className="display mt-4 text-2xl font-bold">{title}</h2><ul className="mt-6 grid gap-4">{(items as string[]).map((item) => <li key={item} className="flex gap-3 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))]"><Check size={18} className="mt-1.5 shrink-0 text-[hsl(var(--secondary))]" />{item}</li>)}</ul></div>)}</div></main></Layout>;
 }
 
 function TermsPage() {
   const sections = [['Registration & payment terms', 'Registration rates, inclusions, taxes, and payment processing details are finalized in the official prospectus. A registration is confirmed only after successful payment and written confirmation.'], ['Cancellation & refund policy', 'Cancellation requests must be made in writing. Full refunds (less standard administration fees) are available up to 30 days prior to the conference. Transfers to alternate participants are permitted.'], ['Abstract & publication rights', 'Authors retain ownership of their work while granting the conference a non-exclusive right to display accepted material in conference materials and official digital proceedings. DOI and ISBN assignment are subject to editorial review.'], ['Code of conduct', 'All participants are expected to participate with respect, integrity, and professional care. Harassment, discrimination, intimidation, and unauthorized commercial promotion are not permitted.'], ['Liability', 'Attendees participate at their own risk. The organizers are not responsible for loss, travel disruption, or personal injury beyond the protections required by applicable law.'], ['Force majeure', 'If circumstances beyond reasonable control affect the event, the organizers may reschedule, change format, or cancel the event. Final remedies and notices will be defined in the reviewed policy.']];
-  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=1200&q=80" eyebrow="The fine print" title="Terms & conditions" body="Official terms of attendance, cancellation policies, intellectual property rights, and code of conduct standards for all participants." /><main className="pt-6 pb-16"><div className="container-wide w-full max-w-none"><div className="mb-10 rounded-2xl border border-[hsl(var(--accent)/.5)] bg-[hsl(var(--accent)/.12)] p-6 text-base sm:text-lg leading-8"><ShieldCheck className="mr-2.5 inline text-[hsl(var(--secondary))]" size={20} /> Official participant terms for the 2027 International Conference on Medical, Life & Health Sciences.</div><div className="grid gap-10">{sections.map(([title, text], i) => <section key={title} className="border-b border-[hsl(var(--border))] pb-8">{(() => { const SectionIcon = [FileText, ShieldCheck, BookOpen, Layers, Globe][i % 5]; return <SectionIcon size={28} className="text-[hsl(var(--secondary))]" />; })()}<h2 className="display mt-2 text-2xl font-bold">{title}</h2><p className="mt-4 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))] text-justify">{text}</p></section>)}</div></div></main></Layout>;
+  return <Layout><PageHero bgImage="https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=1200&q=80" eyebrow="The fine print" title="Terms & conditions." body="Official terms of attendance, cancellation policies, intellectual property rights, and code of conduct standards for all participants." /><main className="pt-6 pb-16"><div className="container-wide w-full max-w-none"><div className="mb-10 rounded-2xl border border-[hsl(var(--accent)/.5)] bg-[hsl(var(--accent)/.12)] p-6 text-base sm:text-lg leading-8"><ShieldCheck className="mr-2.5 inline text-[hsl(var(--secondary))]" size={20} /> Official participant terms for the 2027 International Conference on Medical, Life & Health Sciences.</div><div className="grid gap-10">{sections.map(([title, text], i) => <section key={title} className="border-b border-[hsl(var(--border))] pb-8">{(() => { const SectionIcon = [FileText, ShieldCheck, BookOpen, Layers, Globe][i % 5]; return <SectionIcon size={28} className="text-[hsl(var(--secondary))]" />; })()}<h2 className="display mt-2 text-2xl font-bold">{title}</h2><p className="mt-4 text-base sm:text-lg leading-8 text-[hsl(var(--muted-foreground))] text-justify">{text}</p></section>)}</div></div></main></Layout>;
 }
 
 function ContactPage() {
@@ -4120,8 +4114,8 @@ function ContactPage() {
       <PageHero
         bgImage="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80"
         eyebrow="Contact Us"
-        title="Get in Touch with Stream Conferences"
-        body="Whether you are looking to present groundbreaking research, inquire about conference registration, explore healthcare publishing opportunities, or discuss corporate sponsorship, our dedicated team is here to assist you. Reach out to the appropriate department below, and a representative will respond within 24 to 48 business hours."
+        title="Let's Connect. Let's Create Opportunities."
+        body="From research participation to partnerships, we're here to help you connect, collaborate, and move forward."
       />
       <main>
         <section className="section-pad">
@@ -4548,8 +4542,8 @@ function BlogPage() {
       <PageHero 
         bgImage="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80" 
         eyebrow="The editorial desk" 
-        title="Notes for the curious" 
-        body="Field notes, proceedings, and useful context from the conversations we host." 
+        title="Ideas, Insights & Discoveries Worth Sharing." 
+        body="Fresh perspectives, research insights, and conversations that matter." 
       />
       <main className="pt-6 pb-16">
         <div className="container-wide">
@@ -4696,8 +4690,8 @@ function ConferencesPage() {
       <PageHero 
         bgImage="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80" 
         eyebrow="The conference calendar" 
-        title="Meetings with a point of view" 
-        body="Find your next place to present, listen, challenge, and leave with better work." 
+        title="Present. Connect. Challenge. Discover." 
+        body="Find your space to present ideas, exchange knowledge, and inspire progress." 
       />
       <main className="pt-6 pb-16">
         <div className="container-wide">
