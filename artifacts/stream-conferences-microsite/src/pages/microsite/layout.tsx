@@ -104,6 +104,22 @@ export interface Cohort {
   content?: Record<string, any>;
 }
 
+/**
+ * Turns rich-text (HTML) content into a short plain-text summary for meta descriptions:
+ * tags and entities are removed, whitespace is collapsed, and long text is cut at a word
+ * boundary (search engines show roughly the first 155-160 characters).
+ */
+const META_DESCRIPTION_MAX = 160;
+function toMetaSummary(html: string | undefined | null, max = META_DESCRIPTION_MAX): string {
+  if (!html) return '';
+  // DOMParser builds an inert document: nothing in the markup is executed or loaded.
+  const text = (new DOMParser().parseFromString(html, 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.\-–—]+$/, '')}…`;
+}
+
 function pageMetaKeyFor(location: string): string | undefined {
   if (location === '/') return 'homePage';
   const routeToKey: Record<string, string> = {
@@ -234,7 +250,8 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
     // 2. Meta Description
     const metaDescContent = pageMeta?.description?.trim()
       || event?.metaDescription?.trim()
-      || event?.description?.trim()
+      // The conference description is rich text (HTML): use a short plain-text summary, never raw markup.
+      || toMetaSummary(event?.description)
       || '';
     if (metaDescContent) {
       let metaDesc = document.querySelector<HTMLMetaElement>("meta[name='description']");
