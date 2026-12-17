@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'wouter';
 import {
   Award, Check, Mail, Phone, MapPin, Building,
   Send, Sparkles, Store, ShieldCheck, ChevronRight, CheckCircle2
@@ -396,9 +397,14 @@ export function SponsorsExhibitorsPage({ event }: { event: EventData }) {
                     <ChevronRight size={15} className="text-[hsl(var(--primary))]" />
                     {ad}
                   </span>
-                  <span className="text-xs uppercase font-mono tracking-wider font-semibold text-[hsl(var(--muted-foreground))]">
+                  <Link
+                    href="/register"
+                    className="text-xs uppercase font-mono tracking-wider font-semibold text-[hsl(var(--primary))] hover:underline underline-offset-4 cursor-pointer transition-colors"
+                    aria-label={`Book now: ${ad}`}
+                    data-testid={`link-book-now-${idx}`}
+                  >
                     Book Now
-                  </span>
+                  </Link>
                 </div>
               ))}
             </div>
