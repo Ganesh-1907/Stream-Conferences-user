@@ -30,6 +30,23 @@ export function downloadFileName(event: NamedEvent, kind: DownloadKind): string 
 }
 
 /**
+ * Adds `?name=<fileName>` to a stored-file URL so the server sends it as a download with that
+ * name (the real extension is appended by the server). URLs that are not served by our file
+ * routes (e.g. a link to another site) are returned as-is.
+ */
+export function withDownloadFileName(url: string, fileName: string): string {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (!/\/(api\/files|uploads)\/[^/]+$/.test(parsed.pathname)) return url;
+    parsed.searchParams.set('name', fileName);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+/**
  * Adds `?name=<short-name>-<kind>` to a stored-file URL. URLs that are not
  * served by our file routes (e.g. a link to another site) are returned as-is.
  */

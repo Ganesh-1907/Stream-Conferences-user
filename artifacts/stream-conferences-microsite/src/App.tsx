@@ -61,6 +61,10 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { COUNTRIES } from '@/lib/countries';
+import { withDownloadFileName } from '@/lib/download-name';
+
+// File name (without extension) the company brochure is saved under when downloaded.
+const MAIN_BROCHURE_DOWNLOAD_NAME = 'streamconference-company-brochure';
 import NotFound from '@/pages/not-found';
 
 // Lazy-loaded microsite (per-event site): 7000+ lines of page components, only
@@ -1083,7 +1087,7 @@ function Footer() {
           </div>
 
           {/* Integrated Social Icons */}
-          <div className="mt-6">
+          <div className="mt-10">
             <p className="text-xs font-black uppercase tracking-wider text-white">
               Stay close to the conversation
             </p>
@@ -2683,10 +2687,18 @@ function BrochurePage() {
   const handleDownload = () => {
     if (mainBrochure?.fileUrl) {
       const url = mediaUrl(mainBrochure.fileUrl);
+      // The file lives on the API server (another origin), where the browser ignores a plain
+      // `download` attribute. Asking the server for a named attachment makes it save as
+      // "streamconference-company-brochure.pdf" without leaving or opening a new tab.
+      const namedUrl = withDownloadFileName(url, MAIN_BROCHURE_DOWNLOAD_NAME);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = mainBrochure.fileName || 'Stream-Conferences-Brochure.pdf';
-      a.target = '_blank';
+      a.href = namedUrl;
+      if (namedUrl === url) {
+        // Not one of our stored files (e.g. a link to another site): the name cannot be set.
+        a.download = mainBrochure.fileName || 'Stream-Conferences-Brochure.pdf';
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
