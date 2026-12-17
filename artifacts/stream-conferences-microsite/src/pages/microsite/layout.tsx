@@ -120,6 +120,24 @@ function toMetaSummary(html: string | undefined | null, max = META_DESCRIPTION_M
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.\-–—]+$/, '')}…`;
 }
 
+/** Creates the <meta> tag if it does not exist yet, then sets its content. */
+function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}='${key}']`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.content = content;
+}
+
+/** schema.org needs ISO 8601 dates; returns '' for anything that is not a valid date. */
+function toIsoDate(value: string | undefined | null): string {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
 function pageMetaKeyFor(location: string): string | undefined {
   if (location === '/') return 'homePage';
   const routeToKey: Record<string, string> = {
@@ -272,6 +290,9 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
         document.head.appendChild(metaKeywords);
       }
       metaKeywords.content = pageMeta.keywords.trim();
+    } else {
+      // Moving to a page without keywords must not keep the previous page's keywords.
+      document.querySelector("meta[name='keywords']")?.remove();
     }
 
     // 3. OpenGraph and Twitter Meta Tags
@@ -320,6 +341,60 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
       ogImg.content = imgUrl;
     }
 
+    // 3b. Canonical URL, og:url / og:type / og:site_name and the Twitter card.
+    // The canonical is the page's own address without query string or hash (keeps custom domains
+    // and batch paths such as /b1 correct).
+    const { origin, pathname } = window.location;
+    const pageUrl = `${origin}${pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname}`;
+    let canonical = document.head.querySelector<HTMLLinkElement>("link[rel='canonical']");
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = pageUrl;
+    upsertMeta('property', 'og:url', pageUrl);
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:site_name', 'Stream Conferences');
+    const shareImage = event?.logoUrl || event?.bannerUrl ? mediaUrl(event.logoUrl || event.bannerUrl || '') : '';
+    upsertMeta('name', 'twitter:card', shareImage ? 'summary_large_image' : 'summary');
+    if (shareImage) {
+      upsertMeta('name', 'twitter:image', shareImage);
+    } else {
+      document.head.querySelector("meta[name='twitter:image']")?.remove();
+    }
+
+    // 3c. Structured data (schema.org Event) for search engines. Only fields the event really has
+    // are included; nothing (offers, prices, attendance mode) is invented. Replaced on every run so
+    // navigating never leaves duplicates.
+    const LD_ID = 'stream-event-jsonld';
+    document.getElementById(LD_ID)?.remove();
+    if (event?.title) {
+      const startIso = toIsoDate(event.startDate || event.eventDate);
+      const endIso = toIsoDate(event.endDate);
+      const placeName = (event.venue || event.location || '').trim();
+      const placeAddress = (event.venueAddress || event.location || '').trim();
+      const summary = toMetaSummary(event.description);
+      const eventLd: Record<string, any> = {
+        '@context': 'https://schema.org',
+        '@type': 'Event',
+        name: event.title,
+        url: `${origin}/`,
+        eventStatus: 'https://schema.org/EventScheduled',
+        organizer: { '@type': 'Organization', name: 'Stream Conferences' },
+        ...(startIso ? { startDate: startIso } : {}),
+        ...(endIso ? { endDate: endIso } : {}),
+        ...(summary ? { description: summary } : {}),
+        ...(shareImage ? { image: [shareImage] } : {}),
+        ...(placeName ? { location: { '@type': 'Place', name: placeName, ...(placeAddress ? { address: placeAddress } : {}) } } : {}),
+      };
+      const ldScript = document.createElement('script');
+      ldScript.id = LD_ID;
+      ldScript.type = 'application/ld+json';
+      ldScript.textContent = JSON.stringify(eventLd); // textContent: never parsed as HTML
+      document.head.appendChild(ldScript);
+    }
+
     // 4. Inject Google Tag Manager (GTM)
     if (event?.gtmCode?.trim()) {
       const gtmId = event.gtmCode.trim();
@@ -354,7 +429,7 @@ function MicrositeHeader({ event, navItems }: { event: EventData; navItems: NavI
         document.head.appendChild(initScript);
       }
     }
-  }, [event?.logoUrl, event?.bannerUrl, event?.title, event?.metaTitle, event?.metaDescription, event?.description, event?.gtmCode, event?.gaCode, event?.pageMeta, location]);
+  }, [event?.logoUrl, event?.bannerUrl, event?.title, event?.metaTitle, event?.metaDescription, event?.description, event?.gtmCode, event?.gaCode, event?.pageMeta, event?.startDate, event?.endDate, event?.eventDate, event?.venue, event?.venueAddress, event?.location, location]);
 
   const isActive = (path: string) => location === path;
 
