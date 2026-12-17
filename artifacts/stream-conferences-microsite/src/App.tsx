@@ -2573,7 +2573,7 @@ function ThankYouPage() {
     abstract: {
       eyebrow: 'Abstract received',
       title: 'Thank you for your submission!',
-      body: 'Your abstract PDF has been uploaded successfully. Our Scientific Advisory Board will review it and a confirmation will be sent to the email provided.'
+      body: 'Your abstract has been uploaded successfully. Our Scientific Advisory Board will review it and a confirmation will be sent to the email provided.'
     }
   }[type] || {
     eyebrow: 'Confirmed',

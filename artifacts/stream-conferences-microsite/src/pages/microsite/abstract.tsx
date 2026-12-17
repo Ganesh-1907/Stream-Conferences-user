@@ -10,6 +10,10 @@ const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:7867/api';
 const mediaUrl = (u: string): string => (!u ? '' : u.startsWith('http') ? u : `${SERVER_ORIGIN}${u}`);
 
 function formatDateRange(event: EventData): string {
+// Abstract uploads accept PDF and Word documents (the server enforces the same list).
+const ABSTRACT_ACCEPT =
+  '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
   const start = event.startDate || event.eventDate;
   if (!start) return event.day && event.month ? `${event.month} ${event.day}` : '';
   const startD = new Date(start);
@@ -106,7 +110,7 @@ export function AbstractPage({ event }: { event: EventData }) {
           'Authors: Full names and institutional affiliations',
           'Word Limit: 250-350 words (excluding title and authors)',
           'Keywords: 3-6 relevant keywords, semicolon-separated',
-          'Format: PDF file, maximum 5MB',
+          'Format: PDF, DOC or DOCX file, maximum 5MB',
           'Review: Double-blind peer review by Scientific Advisory Board',
         ];
 
@@ -131,7 +135,11 @@ export function AbstractPage({ event }: { event: EventData }) {
     e.preventDefault();
     setError('');
     if (!abstractFile) {
-      setError('Please upload your abstract as a PDF file.');
+      setError('Please upload your abstract as a PDF, DOC or DOCX file.');
+      return;
+    }
+    if (!/\.(pdf|docx?)$/i.test(abstractFile.name)) {
+      setError('This file type is not supported. Please upload your abstract as a PDF, DOC or DOCX file.');
       return;
     }
     setSubmitting(true);
@@ -281,7 +289,7 @@ export function AbstractPage({ event }: { event: EventData }) {
                 <div>
                   <p className="label text-[hsl(var(--primary))]">Step 2 of 2</p>
                   <h3 className="display mt-2 text-xl font-bold text-[hsl(var(--foreground))]">Upload Your Abstract</h3>
-                  <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">Upload your research paper as a PDF file</p>
+                  <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">Upload your abstract as a PDF or Word document (.pdf, .doc, .docx)</p>
                 </div>
 
                 <div className="rounded-xl bg-[hsl(var(--muted)/.3)] p-4 border border-[hsl(var(--border))]">
@@ -289,9 +297,9 @@ export function AbstractPage({ event }: { event: EventData }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-[hsl(var(--muted-foreground))]">Abstract PDF *</label>
+                  <label className="text-sm font-semibold text-[hsl(var(--muted-foreground))]">Abstract File (PDF, DOC or DOCX) *</label>
                   <div className="border-2 border-dashed border-[hsl(var(--border))] rounded-xl p-8 text-center hover:border-[hsl(var(--primary))] transition-colors">
-                    <input type="file" accept=".pdf" className="hidden" id="abstract-upload" onChange={(e) => setAbstractFile(e.target.files?.[0] || null)} />
+                    <input type="file" accept={ABSTRACT_ACCEPT} className="hidden" id="abstract-upload" onChange={(e) => { setError(''); setAbstractFile(e.target.files?.[0] || null); }} />
                     <label htmlFor="abstract-upload" className="cursor-pointer">
                       {abstractFile ? (
                         <div>
@@ -301,7 +309,7 @@ export function AbstractPage({ event }: { event: EventData }) {
                       ) : (
                         <div>
                           <FileText size={32} className="mx-auto text-[hsl(var(--muted-foreground))] mb-2" />
-                          <p className="font-semibold">Click to upload PDF</p>
+                          <p className="font-semibold">Click to upload PDF, DOC or DOCX</p>
                           <p className="text-sm text-[hsl(var(--muted-foreground))]">Maximum file size: 5MB</p>
                         </div>
                       )}
