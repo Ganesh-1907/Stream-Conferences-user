@@ -4,16 +4,17 @@ import type { EventData } from './layout';
 import { MicrositeHero } from '@/components/microsite-hero';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { COUNTRIES } from '@/lib/countries';
+import { withDownloadName } from '@/lib/download-name';
 
 const SERVER_ORIGIN = import.meta.env.VITE_SERVER_ORIGIN || 'http://localhost:7867';
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:7867/api';
 const mediaUrl = (u: string): string => (!u ? '' : u.startsWith('http') ? u : `${SERVER_ORIGIN}${u}`);
 
-function formatDateRange(event: EventData): string {
 // Abstract uploads accept PDF and Word documents (the server enforces the same list).
 const ABSTRACT_ACCEPT =
   '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+function formatDateRange(event: EventData): string {
   const start = event.startDate || event.eventDate;
   if (!start) return event.day && event.month ? `${event.month} ${event.day}` : '';
   const startD = new Date(start);
@@ -51,6 +52,8 @@ export function AbstractPage({ event }: { event: EventData }) {
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [templateData, setTemplateData] = useState<{ title: string; fileUrl: string; fileName: string } | null>(null);
+  // "<short-name>-abstract" is applied server-side via ?name= (see lib/download-name.ts)
+  const templateHref = templateData?.fileUrl ? withDownloadName(mediaUrl(templateData.fileUrl), event, 'abstract') : '';
 
   useEffect(() => {
     fetch(`${API_BASE}/abstract-template/main`)
@@ -365,10 +368,10 @@ export function AbstractPage({ event }: { event: EventData }) {
                           {templateData.title || 'Official Abstract Submission Template'}
                         </p>
                         <a
-                          href={mediaUrl(templateData.fileUrl)}
-                          download={templateData.fileName || 'Abstract-Template'}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          href={templateHref}
+                          // Our stored files are sent as a named download ("<short-name>-abstract") and stay on
+                          // this page; any other link (e.g. another site) can only be opened in a new tab.
+                          {...(templateHref === mediaUrl(templateData.fileUrl) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                           className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] font-semibold text-xs hover:opacity-90 transition shadow-xs cursor-pointer"
                         >
                           <Download size={14} /> Download Template

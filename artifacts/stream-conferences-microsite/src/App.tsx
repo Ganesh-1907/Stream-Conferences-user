@@ -63,8 +63,9 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { COUNTRIES } from '@/lib/countries';
 import { withDownloadFileName } from '@/lib/download-name';
 
-// File name (without extension) the company brochure is saved under when downloaded.
+// File names (without extension) that main-site downloads are saved under.
 const MAIN_BROCHURE_DOWNLOAD_NAME = 'streamconference-company-brochure';
+const MAIN_SITE_BROCHURE_DOWNLOAD_NAME = 'streamconference-brochure';
 import NotFound from '@/pages/not-found';
 
 // Lazy-loaded microsite (per-event site): 7000+ lines of page components, only
@@ -4314,7 +4315,10 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
 
   const banner = mediaUrl(item.bannerUrl || '');
   const logo = mediaUrl(item.logoUrl || '');
-  const brochure = mediaUrl(item.brochureUrl || '');
+  // Main-site downloads are saved as "streamconference-<kind>" (applied server-side via ?name=).
+  // The per-conference "<short-name>-brochure" names are used on each conference's own microsite.
+  const brochurePlain = mediaUrl(item.brochureUrl || '');
+  const brochure = withDownloadFileName(brochurePlain, MAIN_SITE_BROCHURE_DOWNLOAD_NAME);
   const registerHref = subdomainUrl(item, '/register');
   const fees: { type: string; dateLabel: string; usd: number; gbp: number; eur: number }[] = Array.isArray(item.fees) ? item.fees : [];
 
@@ -4351,7 +4355,7 @@ function EventDetailsPage({ type = 'conference' }: { type?: 'conference' }) {
           <div className="mt-7 flex flex-wrap gap-3">
             {registerHref && <Link target="_blank" rel="noopener noreferrer" href={registerHref} className="btn-main btn-primary" aria-label={`Register for ${item.title}`}>Register Now <ArrowUpRight size={16} /></Link>}
             <Link href={`/contact?event=${encodeURIComponent(item.slug || item._id)}`} className="btn-main btn-primary">Enquire <ArrowUpRight size={16} /></Link>
-            {brochure && <a href={brochure} target="_blank" rel="noreferrer" className="btn-main btn-primary"><Download size={15} /> Brochure</a>}
+            {brochure && <a href={brochure} {...(brochure === brochurePlain ? { target: '_blank', rel: 'noreferrer' } : {})} className="btn-main btn-primary"><Download size={15} /> Brochure</a>}
             {registerHref && (
             <button
               type="button"

@@ -7,7 +7,7 @@
  * because the browser ignores it when the file lives on a different origin.
  */
 
-export type DownloadKind = 'brochure' | 'scientificprogram';
+export type DownloadKind = 'brochure' | 'scientificprogram' | 'abstract' | 'logo' | 'banner';
 
 interface NamedEvent {
   shortTitle?: string;

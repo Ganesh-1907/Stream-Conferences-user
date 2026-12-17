@@ -15,10 +15,15 @@ export function ResourcesPage({ event }: { event: EventData }) {
     );
   }
 
-  const items: { label: string; url?: string; icon: any }[] = [
-    { label: 'Event Brochure', url: event.brochureUrl ? withDownloadName(mediaUrl(event.brochureUrl), event, 'brochure') : '', icon: <FileText size={18} /> },
-    { label: 'Event Logo', url: event.logoUrl || '', icon: <Image size={18} /> },
-    { label: 'Banner', url: event.bannerUrl || '', icon: <Image size={18} /> },
+  // Each file is saved as "<short-name>-brochure" / "-logo" / "-banner" (applied server-side via ?name=).
+  const asset = (label: string, stored: string | undefined, kind: 'brochure' | 'logo' | 'banner', icon: any) => {
+    const plain = mediaUrl(stored || '');
+    return { label, plain, url: plain ? withDownloadName(plain, event, kind) : '', icon };
+  };
+  const items = [
+    asset('Event Brochure', event.brochureUrl, 'brochure', <FileText size={18} />),
+    asset('Event Logo', event.logoUrl, 'logo', <Image size={18} />),
+    asset('Banner', event.bannerUrl, 'banner', <Image size={18} />),
   ].filter((i) => i.url);
 
   return (
@@ -37,7 +42,7 @@ export function ResourcesPage({ event }: { event: EventData }) {
 
       <div className="flex flex-wrap gap-4">
         {items.map((item) => (
-          <a key={item.label} href={mediaUrl(item.url || '')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[hsl(var(--border))] hover:border-[hsl(var(--primary) / .5)] hover:bg-[hsl(var(--primary) / .05)] transition-colors">
+          <a key={item.label} href={item.url} {...(item.url === item.plain ? { target: '_blank', rel: 'noreferrer' } : {})} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[hsl(var(--border))] hover:border-[hsl(var(--primary) / .5)] hover:bg-[hsl(var(--primary) / .05)] transition-colors">
             <span className="text-[hsl(var(--primary))]">{item.icon}</span>
             <span className="font-medium text-base">{item.label}</span>
             <Download size={14} className="text-[hsl(var(--muted-foreground))]" />
