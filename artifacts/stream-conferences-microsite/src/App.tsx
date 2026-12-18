@@ -63,6 +63,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { COUNTRIES } from '@/lib/countries';
 import { withDownloadFileName } from '@/lib/download-name';
 import { loadMainSiteTagManager } from '@/lib/main-site-gtm';
+import { applyPageSeo, fitTitle, seoForPath, toSummary } from '@/lib/page-seo';
 
 // File names (without extension) that main-site downloads are saved under.
 const MAIN_BROCHURE_DOWNLOAD_NAME = 'streamconference-company-brochure';
@@ -4610,6 +4611,21 @@ function BlogDetailPage() {
   useResources('blogs');
   const insight = insightsList.find((i: any) => String(i.id) === String(slug));
 
+  useEffect(() => {
+    applyPageSeo(insight ? {
+      title: fitTitle(insight.title),
+      description: toSummary(insight.copy || insight.content) || 'Read this article from the Stream Conferences blog.',
+      path: `/blog/${slug}`,
+      image: insight.bannerUrl ? mediaUrl(insight.bannerUrl) : undefined,
+      type: 'article',
+    } : {
+      title: fitTitle('Blog'),
+      description: 'Fresh perspectives, research insights and conversations from the Stream Conferences community.',
+      path: `/blog/${slug}`,
+      noindex: insightsList.length > 0, // the list has loaded and this post is not in it
+    });
+  }, [insight, slug, insightsList.length]);
+
   if (!insight) {
     return (
       <Layout>
@@ -4728,6 +4744,23 @@ function MentorDetailsPage() {
   const { people } = useContext(APIContext);
   useResources('people');
   const mentor = people.find((m) => m.username === username);
+
+  useEffect(() => {
+    const name = mentor?.fullName || mentor?.username || username;
+    applyPageSeo(mentor ? {
+      title: fitTitle(name),
+      description: toSummary(mentor.bio) || `${name}${mentor.title ? `, ${mentor.title}` : ''} - speaker profile at Stream Conferences.`,
+      path: `/mentors/${username}`,
+      image: mentor.avatar ? mediaUrl(mentor.avatar) : undefined,
+      type: 'profile',
+    } : {
+      title: fitTitle('Speaker Profile'),
+      description: 'Speaker profile at Stream Conferences.',
+      path: `/mentors/${username}`,
+      noindex: people.length > 0, // the list has loaded and this person is not in it
+    });
+  }, [mentor, username, people.length]);
+
   const backHref = '/speakers';
   const backLabel = 'Back to speakers';
 
@@ -4922,6 +4955,19 @@ function MainSiteTagManager() {
   return null;
 }
 
+/**
+ * Per-page SEO for the main website: title, description, canonical link and sharing tags for each
+ * page. Blog posts and speaker profiles set their own once their data has loaded, so they are skipped here.
+ */
+function MainSiteSeo() {
+  const [location] = useLocation();
+  useEffect(() => {
+    if (location.startsWith('/blog/') || location.startsWith('/mentors/')) return;
+    applyPageSeo(seoForPath(location));
+  }, [location]);
+  return null;
+}
+
 function App() {
   const detected = detectSubdomainInfo(window.location.hostname, window.location.pathname, window.location.search);
   if (detected) {
@@ -4942,7 +4988,7 @@ function App() {
       </QueryClientProvider>
     );
   }
-  return <QueryClientProvider client={queryClient}><MainSiteTagManager /><TooltipProvider><APIProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></APIProvider></TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><MainSiteTagManager /><TooltipProvider><APIProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><MainSiteSeo /><Router /></WouterRouter><Toaster /></APIProvider></TooltipProvider></QueryClientProvider>;
 }
 
 export default App;
