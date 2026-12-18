@@ -62,6 +62,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { COUNTRIES } from '@/lib/countries';
 import { withDownloadFileName } from '@/lib/download-name';
+import { loadMainSiteTagManager } from '@/lib/main-site-gtm';
 
 // File names (without extension) that main-site downloads are saved under.
 const MAIN_BROCHURE_DOWNLOAD_NAME = 'streamconference-company-brochure';
@@ -4913,6 +4914,14 @@ function Router() {
   return <RoutedErrorBoundary><ScrollToTop /><Switch><Route path="/" component={Home} /><Route path="/about" component={AboutPage} /><Route path="/why-us" component={WhyUsPage} /><Route path="/abstract-submission-guidelines" component={AbstractSubmissionGuidelinesPage} /><Route path="/program" component={ProgramPage} /><Route path="/speakers" component={SpeakersPage} /><Route path="/gallery" component={GalleryPage} /><Route path="/blog" component={BlogPage} /><Route path="/blog/:slug" component={BlogDetailPage} /><Route path="/conferences" component={ConferencesPage} /><Route path="/brochure" component={BrochurePage} /><Route path="/venue" component={VenuesPage} /><Route path="/venues" component={VenuesPage} /><Route path="/sponsors" component={SponsorsPage} /><Route path="/exhibitors" component={ExhibitorsPage} /><Route path="/mentors/:username" component={MentorDetailsPage} /><Route path="/thank-you" component={ThankYouPage} /><Route path="/terms" component={TermsPage} /><Route path="/faq" component={FAQPage} /><Route path="/guidelines" component={GuidelinesPage} /><Route path="/contact" component={ContactPage} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>;
 }
 
+/** Loads Google Tag Manager for the main website only; conference microsites use their own saved codes. */
+function MainSiteTagManager() {
+  useEffect(() => {
+    loadMainSiteTagManager();
+  }, []);
+  return null;
+}
+
 function App() {
   const detected = detectSubdomainInfo(window.location.hostname, window.location.pathname, window.location.search);
   if (detected) {
@@ -4933,7 +4942,7 @@ function App() {
       </QueryClientProvider>
     );
   }
-  return <QueryClientProvider client={queryClient}><TooltipProvider><APIProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></APIProvider></TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><MainSiteTagManager /><TooltipProvider><APIProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></APIProvider></TooltipProvider></QueryClientProvider>;
 }
 
 export default App;
